@@ -7,7 +7,8 @@
     "build": "next build",
     "postbuild": "touch out/.nojekyll",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --test tests/"
   },
   "dependencies": {
     "@next/font": "13.1.2",
