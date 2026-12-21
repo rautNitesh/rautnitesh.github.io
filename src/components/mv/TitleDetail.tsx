@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { PLAYER_SRC, TitleDetail as Detail, formatDate, getTitle } from "@/lib/imdb"
+import { PLAYER_SRC, formatDate } from "@/lib/imdb"
+import { useTitle } from "@/lib/mv-queries"
+import { WatchedItem } from "@/lib/watched"
 import SeasonList from "./SeasonList"
 import { DetailSkeleton } from "./Skeletons"
 import styles from "./mv.module.scss"
@@ -15,20 +17,20 @@ function People({ label, list }: { label: string; list?: { name: string }[] }) {
     )
 }
 
-export default function TitleDetail({ id, onClose }: { id: string; onClose: () => void }) {
-    const [data, setData] = useState<Detail | null>(null)
-    const [error, setError] = useState(false)
+type Props = {
+    id: string
+    season?: string
+    episode?: string
+    onMark: (item: Omit<WatchedItem, "at">) => void
+    onClose: () => void
+}
+
+export default function TitleDetail({ id, season, episode, onMark, onClose }: Props) {
+    const { data, isError: error } = useTitle(id)
+    const [movieDone, setMovieDone] = useState(false)
     const panel = useRef<HTMLDivElement>(null)
 
-    useEffect(() => {
-        const ctrl = new AbortController()
-        setData(null)
-        setError(false)
-        getTitle(id, ctrl.signal)
-            .then(setData)
-            .catch((e) => { if (e.name !== "AbortError") setError(true) })
-        return () => ctrl.abort()
-    }, [id])
+    useEffect(() => setMovieDone(false), [id])
 
     // Esc to close, lock scroll, focus trap, restore focus.
     useEffect(() => {
@@ -104,6 +106,19 @@ export default function TitleDetail({ id, onClose }: { id: string; onClose: () =
                                 <People label="Directors" list={data.directors_v2} />
                                 <People label="Writers" list={data.writers_v2} />
                                 <People label="Cast" list={data.actors_v2} />
+                                {!data.isSeries && (
+                                    <button
+                                        type="button"
+                                        className={styles.cta_secondary}
+                                        disabled={movieDone}
+                                        onClick={() => {
+                                            onMark({ id, title: data.title, image: data.image, isSeries: false })
+                                            setMovieDone(true)
+                                        }}
+                                    >
+                                        {movieDone ? "Watched ✓" : "Mark watched"}
+                                    </button>
+                                )}
                                 <a className={styles.cta_secondary} href={data.imdb} target="_blank" rel="noopener noreferrer">
                                     View on IMDb
                                 </a>
@@ -120,7 +135,14 @@ export default function TitleDetail({ id, onClose }: { id: string; onClose: () =
                         </section>
 
                         {data.isSeries && data.all_seasons && (
-                            <SeasonList titleId={id} seasons={data.all_seasons} />
+                            <SeasonList
+                                titleId={id}
+                                seasons={data.all_seasons}
+                                initialSeason={season}
+                                initialEpisode={episode}
+                                onMarkEpisode={(s, e) =>
+                                    onMark({ id, title: data.title, image: data.image, isSeries: true, season: s, episode: e })}
+                            />
                         )}
                     </>
                 )}
