@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { SearchResult, isSeriesType } from "@/lib/imdb"
 import { useSearch, useSeed } from "@/lib/mv-queries"
-import { WatchedItem, loadWatched, markWatched, removeWatched } from "@/lib/watched"
+import { WatchedItem, loadWatched, markWatched, removeWatched, watchedHref } from "@/lib/watched"
 import SearchBar, { TypeFilter } from "./SearchBar"
 import TitleCard from "./TitleCard"
 import TitleDetail from "./TitleDetail"
@@ -52,6 +52,14 @@ export default function MvClient() {
         history.pushState(null, "", `?t=${encodeURIComponent(id)}`)
         setSelected({ id })
     }, [])
+    const openWatched = useCallback((it: WatchedItem) => {
+        history.pushState(null, "", watchedHref(it))
+        setSelected({
+            id: it.id,
+            season: it.isSeries ? it.season : undefined,
+            episode: it.isSeries ? it.episode : undefined,
+        })
+    }, [])
     const close = useCallback(() => {
         history.pushState(null, "", window.location.pathname)
         setSelected(null)
@@ -75,7 +83,7 @@ export default function MvClient() {
                     <h2>Movies &amp; <span>Series</span></h2>
                 </div>
                 <SearchBar value={input} onChange={setInput} filter={filter} onFilter={setFilter} />
-                <WatchedRow items={watched} onRemove={remove} />
+                <WatchedRow items={watched} onRemove={remove} onOpen={openWatched} />
 
                 {waiting && !active.data && <GridSkeleton />}
                 {active.isError && !active.data && (

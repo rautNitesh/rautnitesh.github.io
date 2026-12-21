@@ -42,7 +42,7 @@ export default function TitleDetail({ id, season, episode, onMark, onClose }: Pr
             if (e.key === "Escape") return onClose()
             if (e.key !== "Tab" || !panel.current) return
             const f = panel.current.querySelectorAll<HTMLElement>(
-                'button, a[href], input, [tabindex]:not([tabindex="-1"])')
+                'button:not([disabled]), a[href], input, [tabindex]:not([tabindex="-1"])')
             if (!f.length) return
             const first = f[0], last = f[f.length - 1]
             if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {

@@ -1,9 +1,13 @@
 import { WatchedItem, watchedHref } from "@/lib/watched"
 import styles from "./mv.module.scss"
 
-type Props = { items: WatchedItem[]; onRemove: (id: string) => void }
+type Props = {
+    items: WatchedItem[]
+    onRemove: (id: string) => void
+    onOpen: (item: WatchedItem) => void
+}
 
-export default function WatchedRow({ items, onRemove }: Props) {
+export default function WatchedRow({ items, onRemove, onOpen }: Props) {
     if (!items.length) return null
     return (
         <section className={styles.watched_row} aria-label="Continue watching">
@@ -11,7 +15,15 @@ export default function WatchedRow({ items, onRemove }: Props) {
             <ul>
                 {items.map((it) => (
                     <li key={it.id}>
-                        <a href={watchedHref(it)}>
+                        <a
+                            href={watchedHref(it)}
+                            onClick={(e) => {
+                                // Keep the SPA (and React Query cache) alive; let modified clicks open a new tab.
+                                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+                                e.preventDefault()
+                                onOpen(it)
+                            }}
+                        >
                             <div className={styles.watched_poster}>
                                 {it.image ? <img src={it.image} alt="" loading="lazy" /> : <span className={styles.no_poster}>No poster</span>}
                             </div>
