@@ -5,7 +5,8 @@ import { PLAYER_SRC, formatDate } from "@/lib/imdb"
 import { useSeason, useTitle } from "@/lib/mv-queries"
 import { WatchedItem, safeLink } from "@/lib/watched"
 import SeasonList from "./SeasonList"
-import { DetailSkeleton } from "./Skeletons"
+import Skeleton from "react-loading-skeleton"
+import { DetailSkeleton, ErrorState, Poster, SeasonsSkeleton, useShowLoading } from "./Skeletons"
 import styles from "./mv.module.scss"
 
 function People({ label, list }: { label: string; list?: { name: string }[] }) {
@@ -65,7 +66,8 @@ function ContinueLink({ link, onSave }: { link?: string; onSave: (link: string |
 }
 
 export default function TitleDetail({ id, season, episode, onMark, continueLink, onSaveLink, onClose }: Props) {
-    const { data, isError: error } = useTitle(id)
+    const { data, isError: error, refetch } = useTitle(id)
+    const showSkeleton = useShowLoading(!data && !error)
     // The API sometimes labels a series as a movie and omits its seasons. Season 1 of such a
     // title still lists every season, and has no episodes for a real movie: use it to decide.
     const probe = useSeason(id, "1", !!data && !data.all_seasons?.length)
@@ -74,6 +76,7 @@ export default function TitleDetail({ id, season, episode, onMark, continueLink,
         : null
     const isSeries = !!data && (!!data.isSeries || !!seasons)
     const probing = probe.isPending && probe.fetchStatus === "fetching"
+    const showSeasonsSkeleton = useShowLoading(probing)
     const [movieDone, setMovieDone] = useState(false)
     const panel = useRef<HTMLDivElement>(null)
 
@@ -123,19 +126,21 @@ export default function TitleDetail({ id, season, episode, onMark, continueLink,
             >
                 <button className={styles.close} onClick={onClose} aria-label="Close details">×</button>
 
-                {error && <p className={styles.state}>Couldn&apos;t load this title. Try again later.</p>}
-                {!error && !data && <DetailSkeleton />}
+                {error && !data && (
+                    <ErrorState message="Couldn't load this title." onRetry={() => { void refetch() }} />
+                )}
+                {showSkeleton && !data && <DetailSkeleton />}
 
                 {data && (
                     <>
                         <div className={styles.detail_body}>
                             <div className={styles.detail_poster}>
-                                {data.image ? <img src={data.image} alt={data.title} /> : <span className={styles.no_poster}>No poster</span>}
+                                <Poster src={data.image} alt={data.title} eager />
                             </div>
                             <div className={styles.detail_info}>
                                 <h2>{data.title}</h2>
                                 <div className={styles.chips}>
-                                    <span className={styles.chip}>{isSeries ? "Series" : probing ? "…" : "Movie"}</span>
+                                    <span className={styles.chip}>{isSeries ? "Series" : probing ? <Skeleton width={44} /> : "Movie"}</span>
                                     {data.year ? <span className={styles.chip}>{data.year}</span> : null}
                                     <span className={styles.chip + " " + styles.chip_gold}>
                                         {star > 0 ? `★ ${star}` : "Not rated"}
@@ -185,6 +190,7 @@ export default function TitleDetail({ id, season, episode, onMark, continueLink,
                             )}
                         </section>
 
+                        {showSeasonsSkeleton && !seasons && <SeasonsSkeleton />}
                         {seasons && (
                             <SeasonList
                                 titleId={id}
