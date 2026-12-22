@@ -37,8 +37,9 @@ export const useTitle = (id: string) =>
         staleTime: 30 * MIN,
     })
 
-export const useSeason = (id: string, season: string) =>
+export const useSeason = (id: string, season: string, enabled = true) =>
     useQuery({
+        enabled,
         queryKey: ["season", id, season],
         queryFn: ({ signal }) => getSeason(id, season, signal),
         staleTime: 30 * MIN,

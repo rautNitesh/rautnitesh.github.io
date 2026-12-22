@@ -51,7 +51,12 @@ export type Episode = {
     rating?: { count: number; star: number } | null
 }
 
-export type Season = { season_id: string; name: string; episodes: Episode[] }
+export type Season = {
+    season_id: string
+    name: string
+    episodes: Episode[]
+    all_seasons?: { id: string; name: string; api_path: string }[]
+}
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
     const res = await fetch(IMDB_API_BASE + path, { signal })

@@ -40,7 +40,7 @@ export default function SeasonList({ titleId, seasons, initialSeason, initialEpi
     return (
         <section className={styles.seasons}>
             <h4>Episodes</h4>
-            <div className={styles.tabs} role="tablist">
+            <div className={styles.tabs} role="tablist" aria-label="Season">
                 {seasons.map((s) => (
                     <button
                         key={s.id}
@@ -49,7 +49,7 @@ export default function SeasonList({ titleId, seasons, initialSeason, initialEpi
                         className={styles.tab + (active === s.id ? " " + styles.active : "")}
                         onClick={() => setActive(s.id)}
                     >
-                        {s.id}
+                        {s.name || `Season ${s.id}`}
                     </button>
                 ))}
             </div>
