@@ -6,6 +6,7 @@ import { useSeasonsCache } from "@/lib/mv-queries"
 import {
     EpisodeRef, SeasonStatus, isEpisodeWatched, loadProgress, markEpisode, nextEpisode, seasonStatus, unmarkEpisode,
 } from "@/lib/watched"
+import { EpisodesSkeleton, ErrorState, useShowLoading } from "./Skeletons"
 import styles from "./mv.module.scss"
 
 type Props = {
@@ -54,6 +55,7 @@ export default function SeasonList({ titleId, seasons, initialSeason, initialEpi
     const i = ids.indexOf(active)
     const current = results[i]
     const data = current?.data
+    const showSkeleton = useShowLoading(!!current?.isPending)
     const statuses = seasons.map((s, j) => seasonStatus(progress, s.id, episodesOf(j)))
     const upNext = nextEpisode(progress, seasons.map((s, j) => ({ id: s.id, episodes: episodesOf(j) })))
     const upNextTitle = upNext &&
@@ -152,8 +154,10 @@ export default function SeasonList({ titleId, seasons, initialSeason, initialEpi
                     )}
                 </div>
 
-                {current?.isPending && <p className={styles.muted}>Loading episodes…</p>}
-                {current?.isError && <p className={styles.muted}>Couldn&apos;t load episodes.</p>}
+                {showSkeleton && !data && <EpisodesSkeleton />}
+                {current?.isError && !data && (
+                    <ErrorState compact message="Couldn't load episodes." onRetry={() => { void current.refetch() }} />
+                )}
                 {data && data.episodes.length === 0 && <p className={styles.muted}>No episodes listed.</p>}
                 {data && (
                     <ol className={styles.episodes}>

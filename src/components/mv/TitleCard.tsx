@@ -1,3 +1,4 @@
+import { Poster } from "./Skeletons"
 import styles from "./mv.module.scss"
 
 type Props = {
@@ -19,7 +20,7 @@ export default function TitleCard({ id, title, year, image, type, index, onOpen 
             onClick={() => onOpen(id)}
         >
             <div className={styles.poster}>
-                {image ? <img src={image} alt="" loading="lazy" /> : <span className={styles.no_poster}>No poster</span>}
+                <Poster src={image} eager={index < 4} />
             </div>
             <div className={styles.card_body}>
                 <h3>{title}</h3>

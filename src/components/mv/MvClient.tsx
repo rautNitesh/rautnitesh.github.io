@@ -8,7 +8,7 @@ import SearchBar, { TypeFilter } from "./SearchBar"
 import TitleCard from "./TitleCard"
 import TitleDetail from "./TitleDetail"
 import WatchedRow from "./WatchedRow"
-import { GridSkeleton } from "./Skeletons"
+import { ErrorState, GridSkeleton, useShowLoading } from "./Skeletons"
 import styles from "./mv.module.scss"
 
 function useDebounced<T>(value: T, ms: number) {
@@ -77,6 +77,9 @@ export default function MvClient() {
     }, [active.data, filter])
 
     const waiting = (searching && input.trim() !== query) || active.isPending
+    const showSkeleton = useShowLoading(waiting && !active.data)
+    // Results stay on screen while new ones load; a thin bar says something is happening.
+    const refreshing = !!active.data && (waiting || active.isPlaceholderData || active.isFetching)
     return (
         <main className={styles.page}>
             <div className="container">
@@ -87,21 +90,31 @@ export default function MvClient() {
                 <SearchBar value={input} onChange={setInput} filter={filter} onFilter={setFilter} />
                 <WatchedRow items={watched} onRemove={remove} onOpen={openWatched} />
 
-                {waiting && !active.data && <GridSkeleton />}
+                {showSkeleton && <GridSkeleton />}
                 {active.isError && !active.data && (
-                    <p className={styles.state}>Couldn&apos;t reach the movie database. Try again later.</p>
+                    <ErrorState
+                        message="Couldn't reach the movie database."
+                        onRetry={() => { void active.refetch() }}
+                    />
                 )}
                 {!waiting && !active.isError && shown.length === 0 && (
                     <p className={styles.state}>No titles found.</p>
                 )}
                 {active.data && shown.length > 0 && (
-                    <div className={styles.grid} style={{ opacity: active.isPlaceholderData ? 0.6 : 1 }}>
+                    <>
+                    <div className={styles.fetch_bar} style={{ visibility: refreshing ? "visible" : "hidden" }} aria-hidden="true" />
+                    <div
+                        className={styles.grid}
+                        aria-busy={refreshing}
+                        style={{ opacity: active.isPlaceholderData ? 0.6 : 1, transition: "opacity 0.2s ease" }}
+                    >
                         {shown.map((r, i) => (
                             <TitleCard key={r.id} index={i} onOpen={open}
                                 id={r.id} title={r.title} year={r.year}
                                 image={r.image_large ?? r.image} type={r.type} />
                         ))}
                     </div>
+                    </>
                 )}
             </div>
             {selected && (

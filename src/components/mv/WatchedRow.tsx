@@ -1,4 +1,5 @@
 import { WatchedItem, watchedHref } from "@/lib/watched"
+import { Poster } from "./Skeletons"
 import styles from "./mv.module.scss"
 
 type Props = {
@@ -29,7 +30,7 @@ export default function WatchedRow({ items, onRemove, onOpen }: Props) {
                                 })}
                         >
                             <div className={styles.watched_poster}>
-                                {it.image ? <img src={it.image} alt="" loading="lazy" /> : <span className={styles.no_poster}>No poster</span>}
+                                <Poster src={it.image} />
                             </div>
                             <strong>{it.title}</strong>
                             <em>
