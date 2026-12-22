@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query"
 import { SEED_IDS, getSeason, getTitle, searchTitles, SearchResult } from "./imdb"
 
 const MIN = 60 * 1000
@@ -43,4 +43,18 @@ export const useSeason = (id: string, season: string, enabled = true) =>
         queryKey: ["season", id, season],
         queryFn: ({ signal }) => getSeason(id, season, signal),
         staleTime: 30 * MIN,
+    })
+
+/**
+ * Every season's episodes as far as the cache knows them. Only seasons in `fetch` hit the
+ * network; the rest return cached data (or nothing) and update when they load later.
+ */
+export const useSeasonsCache = (id: string, seasons: string[], fetch: Set<string>) =>
+    useQueries({
+        queries: seasons.map((season) => ({
+            queryKey: ["season", id, season],
+            queryFn: ({ signal }: { signal: AbortSignal }) => getSeason(id, season, signal),
+            staleTime: 30 * MIN,
+            enabled: fetch.has(season),
+        })),
     })
