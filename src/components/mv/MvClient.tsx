@@ -1,0 +1,120 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { SearchResult, isSeriesType } from "@/lib/imdb"
+import { useSearch, useSeed } from "@/lib/mv-queries"
+import { WatchedItem, loadWatched, markWatched, removeWatched, setWatchedLink, watchedHref } from "@/lib/watched"
+import SearchBar, { TypeFilter } from "./SearchBar"
+import TitleCard from "./TitleCard"
+import TitleDetail from "./TitleDetail"
+import WatchedRow from "./WatchedRow"
+import { GridSkeleton } from "./Skeletons"
+import styles from "./mv.module.scss"
+
+function useDebounced<T>(value: T, ms: number) {
+    const [v, setV] = useState(value)
+    useEffect(() => {
+        const t = setTimeout(() => setV(value), ms)
+        return () => clearTimeout(t)
+    }, [value, ms])
+    return v
+}
+
+type Selection = { id: string; season?: string; episode?: string } | null
+
+function readUrl(): Selection {
+    const p = new URLSearchParams(window.location.search)
+    const id = p.get("t")
+    return id ? { id, season: p.get("s") ?? undefined, episode: p.get("e") ?? undefined } : null
+}
+
+export default function MvClient() {
+    const [input, setInput] = useState("")
+    const [filter, setFilter] = useState<TypeFilter>("all")
+    const [selected, setSelected] = useState<Selection>(null)
+    const [watched, setWatched] = useState<WatchedItem[]>([])
+
+    const query = useDebounced(input.trim(), 350)
+    const searching = query.length > 0
+    const search = useSearch(query)
+    const seed = useSeed(!searching)
+    const active = searching ? search : seed
+
+    useEffect(() => {
+        setWatched(loadWatched())
+        setSelected(readUrl())
+        const onPop = () => setSelected(readUrl())
+        window.addEventListener("popstate", onPop)
+        return () => window.removeEventListener("popstate", onPop)
+    }, [])
+
+    const open = useCallback((id: string) => {
+        history.pushState(null, "", `?t=${encodeURIComponent(id)}`)
+        setSelected({ id })
+    }, [])
+    const openWatched = useCallback((it: WatchedItem) => {
+        history.pushState(null, "", watchedHref(it))
+        setSelected({
+            id: it.id,
+            season: it.isSeries ? it.season : undefined,
+            episode: it.isSeries ? it.episode : undefined,
+        })
+    }, [])
+    const close = useCallback(() => {
+        history.pushState(null, "", window.location.pathname)
+        setSelected(null)
+    }, [])
+    const mark = useCallback((item: Omit<WatchedItem, "at">) => setWatched(markWatched(item)), [])
+    const remove = useCallback((id: string) => setWatched(removeWatched(id)), [])
+    const saveLink = useCallback((item: Omit<WatchedItem, "at" | "link">, link: string | null) =>
+        setWatched(setWatchedLink(item, link)), [])
+
+    // Filtering is derived from cached data: no network on All / Movies / Series.
+    const shown: SearchResult[] = useMemo(() => {
+        const data = active.data ?? []
+        return filter === "all" ? data
+            : data.filter((r) => (filter === "series") === isSeriesType(r.type))
+    }, [active.data, filter])
+
+    const waiting = (searching && input.trim() !== query) || active.isPending
+    return (
+        <main className={styles.page}>
+            <div className="container">
+                <a href="/" className={styles.back}>← Home</a>
+                <div className="section-title">
+                    <h2>Movies &amp; <span>Series</span></h2>
+                </div>
+                <SearchBar value={input} onChange={setInput} filter={filter} onFilter={setFilter} />
+                <WatchedRow items={watched} onRemove={remove} onOpen={openWatched} />
+
+                {waiting && !active.data && <GridSkeleton />}
+                {active.isError && !active.data && (
+                    <p className={styles.state}>Couldn&apos;t reach the movie database. Try again later.</p>
+                )}
+                {!waiting && !active.isError && shown.length === 0 && (
+                    <p className={styles.state}>No titles found.</p>
+                )}
+                {active.data && shown.length > 0 && (
+                    <div className={styles.grid} style={{ opacity: active.isPlaceholderData ? 0.6 : 1 }}>
+                        {shown.map((r, i) => (
+                            <TitleCard key={r.id} index={i} onOpen={open}
+                                id={r.id} title={r.title} year={r.year}
+                                image={r.image_large ?? r.image} type={r.type} />
+                        ))}
+                    </div>
+                )}
+            </div>
+            {selected && (
+                <TitleDetail
+                    id={selected.id}
+                    season={selected.season}
+                    episode={selected.episode}
+                    onMark={mark}
+                    continueLink={watched.find((w) => w.id === selected.id)?.link}
+                    onSaveLink={saveLink}
+                    onClose={close}
+                />
+            )}
+        </main>
+    )
+}

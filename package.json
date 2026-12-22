@@ -7,10 +7,12 @@
     "build": "next build",
     "postbuild": "touch out/.nojekyll",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --test tests/"
   },
   "dependencies": {
     "@next/font": "13.1.2",
+    "@tanstack/react-query": "^5.108.9",
     "@types/node": "18.11.18",
     "@types/react": "18.0.26",
     "@types/react-dom": "18.0.10",

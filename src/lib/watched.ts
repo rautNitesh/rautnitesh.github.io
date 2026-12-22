@@ -1,0 +1,200 @@
+export type WatchedItem = {
+    id: string
+    title: string
+    image: string | null
+    isSeries: boolean
+    season?: string
+    episode?: string
+    /** Where the user left off on an external site: opened by "Continue watching". */
+    link?: string
+    at: number
+}
+
+export const MAX_WATCHED = 10
+const KEY = "mv:watched:v1"
+
+export type StorageLike = Pick<Storage, "getItem" | "setItem">
+
+function defaultStore(): StorageLike | null {
+    try {
+        return typeof window === "undefined" ? null : window.localStorage
+    } catch {
+        return null
+    }
+}
+
+const valid = (x: any): x is WatchedItem =>
+    !!x && typeof x.id === "string" && typeof x.title === "string" &&
+    typeof x.isSeries === "boolean" && typeof x.at === "number"
+
+/** Accept only absolute http(s) URLs so a stored value can never run script (javascript:, data:). */
+export function safeLink(input: unknown): string | null {
+    if (typeof input !== "string" || !input.trim()) return null
+    try {
+        const u = new URL(input.trim())
+        return u.protocol === "http:" || u.protocol === "https:" ? u.href : null
+    } catch {
+        return null
+    }
+}
+
+const clean = (i: WatchedItem): WatchedItem => {
+    const { link, ...rest } = i
+    const safe = safeLink(link)
+    return safe ? { ...rest, link: safe } : rest
+}
+
+export function loadWatched(store: StorageLike | null = defaultStore()): WatchedItem[] {
+    if (!store) return []
+    try {
+        const raw = JSON.parse(store.getItem(KEY) ?? "[]")
+        if (!Array.isArray(raw)) return []
+        return raw.filter(valid).map(clean).sort((a, b) => b.at - a.at).slice(0, MAX_WATCHED)
+    } catch {
+        return []
+    }
+}
+
+function save(list: WatchedItem[], store: StorageLike | null) {
+    try {
+        store?.setItem(KEY, JSON.stringify(list))
+    } catch {
+        /* quota / private mode: keep in-memory result */
+    }
+}
+
+export function markWatched(
+    item: Omit<WatchedItem, "at">,
+    store: StorageLike | null = defaultStore(),
+    now: number = Date.now(),
+): WatchedItem[] {
+    const all = loadWatched(store)
+    const prev = all.find((i) => i.id === item.id)
+    const rest = all.filter((i) => i.id !== item.id)
+    // Marking progress keeps a previously saved continue link.
+    const next = clean({ link: prev?.link, ...item, at: now })
+    const list = [next, ...rest].slice(0, MAX_WATCHED)
+    save(list, store)
+    return list
+}
+
+/** Save (or clear, with null) the continue link; adds the title to history if it isn't there. */
+export function setWatchedLink(
+    item: Omit<WatchedItem, "at" | "link">,
+    link: string | null,
+    store: StorageLike | null = defaultStore(),
+    now: number = Date.now(),
+): WatchedItem[] {
+    const all = loadWatched(store)
+    const prev = all.find((i) => i.id === item.id)
+    const rest = all.filter((i) => i.id !== item.id)
+    const base: WatchedItem = { ...(prev ?? item), at: now }
+    delete base.link
+    const safe = safeLink(link)
+    const list = [safe ? { ...base, link: safe } : base, ...rest].slice(0, MAX_WATCHED)
+    save(list, store)
+    return list
+}
+
+export function removeWatched(id: string, store: StorageLike | null = defaultStore()): WatchedItem[] {
+    const list = loadWatched(store).filter((i) => i.id !== id)
+    save(list, store)
+    return list
+}
+
+export function watchedHref(item: WatchedItem): string {
+    const p = new URLSearchParams({ t: item.id })
+    if (item.isSeries && item.season && item.episode) {
+        p.set("s", item.season)
+        p.set("e", item.episode)
+    }
+    return `/mv?${p.toString()}`
+}
+
+/* ---------- Per-episode progress ----------
+ * Marking an episode watched implicitly marks every earlier episode (all earlier
+ * seasons included) via a watermark `upTo`. Individually unmarked episodes at or
+ * before the watermark are kept in `off`. Marking a newer episode clears `off`.
+ */
+
+export type EpisodeRef = { season: string; episode: string }
+export type Progress = { upTo: EpisodeRef | null; off: string[]; at: number }
+export type ProgressMap = Record<string, Progress>
+
+export const MAX_PROGRESS = 50
+const PKEY = "mv:episodes:v1"
+
+const num = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true })
+export const epKey = (r: EpisodeRef) => `${r.season}:${r.episode}`
+
+export function compareEp(a: EpisodeRef, b: EpisodeRef): number {
+    return num(a.season, b.season) || num(a.episode, b.episode)
+}
+
+const validRef = (x: any): x is EpisodeRef =>
+    !!x && typeof x.season === "string" && typeof x.episode === "string"
+const validProgress = (x: any): x is Progress =>
+    !!x && (x.upTo === null || validRef(x.upTo)) && Array.isArray(x.off) &&
+    x.off.every((k: unknown) => typeof k === "string") && typeof x.at === "number"
+
+function loadAllProgress(store: StorageLike | null): ProgressMap {
+    if (!store) return {}
+    try {
+        const raw = JSON.parse(store.getItem(PKEY) ?? "{}")
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {}
+        const out: ProgressMap = {}
+        for (const [k, v] of Object.entries(raw)) if (validProgress(v)) out[k] = v
+        return out
+    } catch {
+        return {}
+    }
+}
+
+function saveProgress(id: string, p: Progress, store: StorageLike | null) {
+    const all = { ...loadAllProgress(store), [id]: p }
+    const keep = Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, MAX_PROGRESS)
+    try {
+        store?.setItem(PKEY, JSON.stringify(Object.fromEntries(keep)))
+    } catch {
+        /* quota / private mode */
+    }
+}
+
+const EMPTY: Progress = { upTo: null, off: [], at: 0 }
+
+export function loadProgress(id: string, store: StorageLike | null = defaultStore()): Progress {
+    return loadAllProgress(store)[id] ?? EMPTY
+}
+
+export function isEpisodeWatched(p: Progress, ref: EpisodeRef): boolean {
+    return !!p.upTo && compareEp(ref, p.upTo) <= 0 && !p.off.includes(epKey(ref))
+}
+
+/** Returns the new progress and whether this mark advanced the watermark. */
+export function markEpisode(
+    id: string,
+    ref: EpisodeRef,
+    store: StorageLike | null = defaultStore(),
+    now: number = Date.now(),
+): { progress: Progress; advanced: boolean } {
+    const cur = loadProgress(id, store)
+    const advanced = !cur.upTo || compareEp(ref, cur.upTo) > 0
+    const progress: Progress = advanced
+        ? { upTo: { ...ref }, off: [], at: now }
+        : { upTo: cur.upTo, off: cur.off.filter((k) => k !== epKey(ref)), at: now }
+    saveProgress(id, progress, store)
+    return { progress, advanced }
+}
+
+export function unmarkEpisode(
+    id: string,
+    ref: EpisodeRef,
+    store: StorageLike | null = defaultStore(),
+    now: number = Date.now(),
+): Progress {
+    const cur = loadProgress(id, store)
+    if (!isEpisodeWatched(cur, ref)) return cur
+    const progress: Progress = { upTo: cur.upTo, off: [...cur.off, epKey(ref)], at: now }
+    saveProgress(id, progress, store)
+    return progress
+}
