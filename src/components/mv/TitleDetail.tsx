@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { PLAYER_SRC, formatDate } from "@/lib/imdb"
-import { useTitle } from "@/lib/mv-queries"
+import { useSeason, useTitle } from "@/lib/mv-queries"
 import { WatchedItem, safeLink } from "@/lib/watched"
 import SeasonList from "./SeasonList"
 import { DetailSkeleton } from "./Skeletons"
@@ -66,6 +66,14 @@ function ContinueLink({ link, onSave }: { link?: string; onSave: (link: string |
 
 export default function TitleDetail({ id, season, episode, onMark, continueLink, onSaveLink, onClose }: Props) {
     const { data, isError: error } = useTitle(id)
+    // The API sometimes labels a series as a movie and omits its seasons. Season 1 of such a
+    // title still lists every season, and has no episodes for a real movie: use it to decide.
+    const probe = useSeason(id, "1", !!data && !data.all_seasons?.length)
+    const seasons = data?.all_seasons?.length ? data.all_seasons
+        : probe.data?.episodes.length ? probe.data.all_seasons ?? [{ id: "1", name: "Season 1", api_path: "" }]
+        : null
+    const isSeries = !!data && (!!data.isSeries || !!seasons)
+    const probing = probe.isPending && probe.fetchStatus === "fetching"
     const [movieDone, setMovieDone] = useState(false)
     const panel = useRef<HTMLDivElement>(null)
 
@@ -127,7 +135,7 @@ export default function TitleDetail({ id, season, episode, onMark, continueLink,
                             <div className={styles.detail_info}>
                                 <h2>{data.title}</h2>
                                 <div className={styles.chips}>
-                                    <span className={styles.chip}>{data.isSeries ? "Series" : "Movie"}</span>
+                                    <span className={styles.chip}>{isSeries ? "Series" : probing ? "…" : "Movie"}</span>
                                     {data.year ? <span className={styles.chip}>{data.year}</span> : null}
                                     <span className={styles.chip + " " + styles.chip_gold}>
                                         {star > 0 ? `★ ${star}` : "Not rated"}
@@ -145,7 +153,7 @@ export default function TitleDetail({ id, season, episode, onMark, continueLink,
                                 <People label="Directors" list={data.directors_v2} />
                                 <People label="Writers" list={data.writers_v2} />
                                 <People label="Cast" list={data.actors_v2} />
-                                {!data.isSeries && (
+                                {!isSeries && !probing && (
                                     <button
                                         type="button"
                                         className={styles.cta_secondary}
@@ -163,7 +171,7 @@ export default function TitleDetail({ id, season, episode, onMark, continueLink,
                                 </a>
                                 <ContinueLink
                                     link={continueLink}
-                                    onSave={(l) => onSaveLink({ id, title: data.title, image: data.image, isSeries: !!data.isSeries }, l)}
+                                    onSave={(l) => onSaveLink({ id, title: data.title, image: data.image, isSeries }, l)}
                                 />
                             </div>
                         </div>
@@ -177,10 +185,10 @@ export default function TitleDetail({ id, season, episode, onMark, continueLink,
                             )}
                         </section>
 
-                        {data.isSeries && data.all_seasons && (
+                        {seasons && (
                             <SeasonList
                                 titleId={id}
-                                seasons={data.all_seasons}
+                                seasons={seasons}
                                 initialSeason={season}
                                 initialEpisode={episode}
                                 onMarkEpisode={(s, e) =>

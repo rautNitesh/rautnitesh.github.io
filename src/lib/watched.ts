@@ -198,3 +198,43 @@ export function unmarkEpisode(
     saveProgress(id, progress, store)
     return progress
 }
+
+export type SeasonStatus =
+    | { state: "none" }
+    | { state: "done" }
+    | { state: "partial"; watched?: number; total?: number; upTo?: string }
+
+/**
+ * Watched status of one season. With `episodes` (the season's episode numbers, when loaded)
+ * it's exact; without, it's inferred from the watermark and the unmarked list.
+ */
+export function seasonStatus(p: Progress, season: string, episodes?: string[]): SeasonStatus {
+    if (!p.upTo) return { state: "none" }
+    if (episodes && episodes.length) {
+        const watched = episodes.filter((e) => isEpisodeWatched(p, { season, episode: e })).length
+        if (watched === 0) return { state: "none" }
+        return watched === episodes.length ? { state: "done" } : { state: "partial", watched, total: episodes.length }
+    }
+    const c = num(season, p.upTo.season)
+    if (c > 0) return { state: "none" }
+    if (c === 0) return { state: "partial", upTo: p.upTo.episode }
+    return p.off.some((k) => k.startsWith(season + ":")) ? { state: "partial" } : { state: "done" }
+}
+
+/** First unwatched episode after the watermark, given the episodes of the seasons that are loaded. */
+export function nextEpisode(
+    p: Progress,
+    seasons: { id: string; episodes?: string[] }[],
+): EpisodeRef | null {
+    for (const s of seasons) {
+        if (p.upTo && num(s.id, p.upTo.season) < 0) continue
+        if (!s.episodes) {
+            // Not loaded: if the watermark's season is unknown, we can't tell where in it to resume.
+            if (p.upTo && num(s.id, p.upTo.season) === 0) return null
+            return { season: s.id, episode: "1" }
+        }
+        const ep = s.episodes.find((e) => !p.upTo || compareEp({ season: s.id, episode: e }, p.upTo) > 0)
+        if (ep) return { season: s.id, episode: ep }
+    }
+    return null
+}

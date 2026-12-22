@@ -126,3 +126,38 @@ test("loadWatched strips unsafe stored links", () => {
     const bad = { ...item("a"), at: 1, link: "javascript:alert(1)" }
     assert.equal(loadWatched(mem(JSON.stringify([bad])))[0].link, undefined)
 })
+
+import { seasonStatus, nextEpisode } from "../src/lib/watched.ts"
+
+test("seasonStatus exact when episodes known", () => {
+    const s = mem()
+    markEpisode("tt", ep("2", "3"), s, 1)
+    unmarkEpisode("tt", ep("1", "2"), s, 2)
+    const p = loadProgress("tt", s)
+    assert.deepEqual(seasonStatus(p, "1", ["1", "2", "3"]), { state: "partial", watched: 2, total: 3 })
+    assert.deepEqual(seasonStatus(p, "2", ["1", "2", "3"]), { state: "done" })
+    assert.deepEqual(seasonStatus(p, "3", ["1", "2"]), { state: "none" })
+})
+test("seasonStatus inferred when episodes unknown", () => {
+    const s = mem()
+    markEpisode("tt", ep("3", "4"), s, 1)
+    unmarkEpisode("tt", ep("1", "2"), s, 2)
+    const p = loadProgress("tt", s)
+    assert.deepEqual(seasonStatus(p, "1"), { state: "partial" })
+    assert.deepEqual(seasonStatus(p, "2"), { state: "done" })
+    assert.deepEqual(seasonStatus(p, "3"), { state: "partial", upTo: "4" })
+    assert.deepEqual(seasonStatus(p, "10"), { state: "none" })
+    assert.deepEqual(seasonStatus(loadProgress("x", s), "1"), { state: "none" })
+})
+test("nextEpisode", () => {
+    const s = mem()
+    assert.deepEqual(nextEpisode(loadProgress("tt", s), [{ id: "1" }]), ep("1", "1"))
+    markEpisode("tt", ep("1", "2"), s, 1)
+    const p = loadProgress("tt", s)
+    assert.deepEqual(nextEpisode(p, [{ id: "1", episodes: ["1", "2", "3"] }, { id: "2" }]), ep("1", "3"))
+    markEpisode("tt", ep("1", "3"), s, 2)
+    const q = loadProgress("tt", s)
+    assert.deepEqual(nextEpisode(q, [{ id: "1", episodes: ["1", "2", "3"] }, { id: "2" }]), ep("2", "1"))
+    assert.equal(nextEpisode(q, [{ id: "1", episodes: ["1", "2", "3"] }]), null)
+    assert.equal(nextEpisode(q, [{ id: "1" }, { id: "2" }]), null)
+})
