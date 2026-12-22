@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { formatDate } from "@/lib/imdb"
 import { useSeason } from "@/lib/mv-queries"
+import { isEpisodeWatched, loadProgress, markEpisode, unmarkEpisode } from "@/lib/watched"
 import styles from "./mv.module.scss"
 
 type Props = {
@@ -16,13 +17,23 @@ type Props = {
 export default function SeasonList({ titleId, seasons, initialSeason, initialEpisode, onMarkEpisode }: Props) {
     const [active, setActive] = useState(
         seasons.some((s) => s.id === initialSeason) ? (initialSeason as string) : seasons[0]?.id ?? "1")
-    const [marked, setMarked] = useState<string | null>(null)
+    const [progress, setProgress] = useState(() => loadProgress(titleId))
     const target = useRef<HTMLLIElement | null>(null)
     const { data, isPending, isError } = useSeason(titleId, active)
 
     // Scroll the deep-linked episode into view once, when its season has loaded.
     const focusEp = active === initialSeason ? initialEpisode : undefined
     useEffect(() => { target.current?.scrollIntoView({ block: "center" }) }, [data, focusEp])
+    useEffect(() => setProgress(loadProgress(titleId)), [titleId])
+
+    const toggle = (season: string, episode: string) => {
+        const ref = { season, episode }
+        if (isEpisodeWatched(progress, ref)) return setProgress(unmarkEpisode(titleId, ref))
+        const { progress: next, advanced } = markEpisode(titleId, ref)
+        setProgress(next)
+        // Only move "Continue watching" forward, never back to an older episode.
+        if (advanced) onMarkEpisode(season, episode)
+    }
 
     if (!seasons.length) return null
 
@@ -48,13 +59,13 @@ export default function SeasonList({ titleId, seasons, initialSeason, initialEpi
             {data && (
                 <ol className={styles.episodes}>
                     {data.episodes.map((ep) => {
-                        const key = `${active}:${ep.no}`
+                        const done = isEpisodeWatched(progress, { season: active, episode: ep.no })
                         const isTarget = focusEp === ep.no
                         return (
                             <li
                                 key={ep.idx}
                                 ref={isTarget ? target : undefined}
-                                className={isTarget ? styles.ep_active : undefined}
+                                className={[isTarget && styles.ep_active, done && styles.ep_done].filter(Boolean).join(" ") || undefined}
                             >
                                 <span className={styles.ep_no}>{ep.no}</span>
                                 <div>
@@ -64,11 +75,12 @@ export default function SeasonList({ titleId, seasons, initialSeason, initialEpi
                                     {ep.plot && <p>{ep.plot}</p>}
                                     <button
                                         type="button"
-                                        className={styles.mark_btn}
-                                        disabled={marked === key}
-                                        onClick={() => { onMarkEpisode(active, ep.no); setMarked(key) }}
+                                        className={styles.mark_btn + (done ? " " + styles.mark_btn_on : "")}
+                                        aria-pressed={done}
+                                        title={done ? "Unmark this episode" : "Mark this and all earlier episodes watched"}
+                                        onClick={() => toggle(active, ep.no)}
                                     >
-                                        {marked === key ? "Watched ✓" : "Mark watched"}
+                                        {done ? "Watched ✓" : "Mark watched"}
                                     </button>
                                 </div>
                             </li>

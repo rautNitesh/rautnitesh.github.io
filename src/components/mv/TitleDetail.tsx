@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { PLAYER_SRC, formatDate } from "@/lib/imdb"
 import { useTitle } from "@/lib/mv-queries"
-import { WatchedItem } from "@/lib/watched"
+import { WatchedItem, safeLink } from "@/lib/watched"
 import SeasonList from "./SeasonList"
 import { DetailSkeleton } from "./Skeletons"
 import styles from "./mv.module.scss"
@@ -22,10 +22,49 @@ type Props = {
     season?: string
     episode?: string
     onMark: (item: Omit<WatchedItem, "at">) => void
+    continueLink?: string
+    onSaveLink: (item: Omit<WatchedItem, "at" | "link">, link: string | null) => void
     onClose: () => void
 }
 
-export default function TitleDetail({ id, season, episode, onMark, onClose }: Props) {
+function ContinueLink({ link, onSave }: { link?: string; onSave: (link: string | null) => void }) {
+    const [value, setValue] = useState(link ?? "")
+    const [error, setError] = useState(false)
+    useEffect(() => { setValue(link ?? ""); setError(false) }, [link])
+
+    return (
+        <form
+            className={styles.continue_link}
+            onSubmit={(e) => {
+                e.preventDefault()
+                const safe = safeLink(value)
+                setError(!safe)
+                if (safe) onSave(safe)
+            }}
+        >
+            <label htmlFor="continue-link">Where you left off</label>
+            <div>
+                <input
+                    id="continue-link"
+                    type="url"
+                    inputMode="url"
+                    placeholder="Paste the link to the episode you're on"
+                    value={value}
+                    onChange={(e) => { setValue(e.target.value); setError(false) }}
+                    aria-invalid={error}
+                />
+                <button type="submit" className={styles.mark_btn}>{link ? "Update" : "Save"}</button>
+                {link && (
+                    <button type="button" className={styles.mark_btn} onClick={() => onSave(null)}>Clear</button>
+                )}
+            </div>
+            {error && <p className={styles.muted}>Enter a full http(s) link, e.g. https://…</p>}
+            {link && !error && <p className={styles.muted}>Continue watching opens this link.</p>}
+        </form>
+    )
+}
+
+export default function TitleDetail({ id, season, episode, onMark, continueLink, onSaveLink, onClose }: Props) {
     const { data, isError: error } = useTitle(id)
     const [movieDone, setMovieDone] = useState(false)
     const panel = useRef<HTMLDivElement>(null)
@@ -122,6 +161,10 @@ export default function TitleDetail({ id, season, episode, onMark, onClose }: Pr
                                 <a className={styles.cta_secondary} href={data.imdb} target="_blank" rel="noopener noreferrer">
                                     View on IMDb
                                 </a>
+                                <ContinueLink
+                                    link={continueLink}
+                                    onSave={(l) => onSaveLink({ id, title: data.title, image: data.image, isSeries: !!data.isSeries }, l)}
+                                />
                             </div>
                         </div>
 

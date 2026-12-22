@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { SearchResult, isSeriesType } from "@/lib/imdb"
 import { useSearch, useSeed } from "@/lib/mv-queries"
-import { WatchedItem, loadWatched, markWatched, removeWatched, watchedHref } from "@/lib/watched"
+import { WatchedItem, loadWatched, markWatched, removeWatched, setWatchedLink, watchedHref } from "@/lib/watched"
 import SearchBar, { TypeFilter } from "./SearchBar"
 import TitleCard from "./TitleCard"
 import TitleDetail from "./TitleDetail"
@@ -66,6 +66,8 @@ export default function MvClient() {
     }, [])
     const mark = useCallback((item: Omit<WatchedItem, "at">) => setWatched(markWatched(item)), [])
     const remove = useCallback((id: string) => setWatched(removeWatched(id)), [])
+    const saveLink = useCallback((item: Omit<WatchedItem, "at" | "link">, link: string | null) =>
+        setWatched(setWatchedLink(item, link)), [])
 
     // Filtering is derived from cached data: no network on All / Movies / Series.
     const shown: SearchResult[] = useMemo(() => {
@@ -108,6 +110,8 @@ export default function MvClient() {
                     season={selected.season}
                     episode={selected.episode}
                     onMark={mark}
+                    continueLink={watched.find((w) => w.id === selected.id)?.link}
+                    onSaveLink={saveLink}
                     onClose={close}
                 />
             )}

@@ -325,6 +325,46 @@ $text-muted:    #6b7a90;
         &:hover { color: $accent; }
     }
 }
+.watched_row .watched_details {
+    position: static;
+    display: block;
+    margin: 0 12px 12px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $text-muted;
+    background: transparent;
+    padding: 0;
+}
+.continue_link {
+    margin-top: 20px;
+    label {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: $text-muted;
+        margin-bottom: 6px;
+    }
+    div { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input {
+        flex: 1 1 220px;
+        min-width: 0;
+        font: inherit;
+        font-size: 14px;
+        color: $text-primary;
+        background: $bg-deep;
+        border: 1px solid rgba(232, 160, 32, 0.12);
+        border-radius: 6px;
+        padding: 8px 12px;
+        &:focus { outline: none; border-color: rgba(232, 160, 32, 0.4); }
+        &[aria-invalid="true"] { border-color: rgba(232, 160, 32, 0.7); }
+    }
+    .mark_btn { margin-top: 0; padding: 8px 12px; }
+    p { margin-top: 6px; font-size: 12px; }
+}
 .watched_poster {
     aspect-ratio: 2 / 3;
     background: $bg-navy;
@@ -349,6 +389,11 @@ $text-muted:    #6b7a90;
     cursor: pointer;
     &:disabled { opacity: 0.6; cursor: default; }
 }
+.mark_btn_on {
+    background: rgba(232, 160, 32, 0.12);
+    &:hover { background: transparent; }
+}
+.ep_done strong { opacity: 0.6; }
 .cta_secondary { background: transparent; font-family: inherit; cursor: pointer; margin-right: 8px; &:disabled { opacity: 0.6; cursor: default; } }
 .ep_active {
     border: 1px solid rgba(232, 160, 32, 0.4) !important;
