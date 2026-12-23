@@ -19,7 +19,8 @@ function useDebounced<T>(value: T, ms: number) {
         const t = setTimeout(() => setV(value), ms)
         return () => clearTimeout(t)
     }, [value, ms])
-    return v
+    // The setter skips the wait, for when the search is submitted.
+    return [v, setV] as const
 }
 
 type Selection = { id: string; season?: string; episode?: string } | null
@@ -44,11 +45,17 @@ export default function MvClient() {
     const account = useAccount(refresh)
     const { push } = account
 
-    const query = useDebounced(input.trim(), 350)
+    const [query, setQuery] = useDebounced(input.trim(), 350)
     const searching = query.length > 0
     const search = useSearch(query)
     const seed = useSeed(!searching)
     const active = searching ? search : seed
+    const submitSearch = () => {
+        const next = input.trim()
+        setQuery(next)
+        // Submitting the same words again retries a failed search.
+        if (next && next === query && search.isError) void search.refetch()
+    }
 
     useEffect(() => {
         setWatched(loadWatched())
@@ -110,7 +117,7 @@ export default function MvClient() {
                     <h2>Movies &amp; <span>Series</span></h2>
                 </div>
                 <AuthPanel account={account} />
-                <SearchBar value={input} onChange={setInput} filter={filter} onFilter={setFilter} />
+                <SearchBar value={input} onChange={setInput} onSearch={submitSearch} filter={filter} onFilter={setFilter} />
                 <WatchedRow items={watched} onRemove={remove} onOpen={openWatched} />
 
                 {showSkeleton && <GridSkeleton />}

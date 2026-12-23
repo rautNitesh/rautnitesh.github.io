@@ -34,7 +34,28 @@ $text-muted:    #6b7a90;
     margin: 0 auto 40px;
 }
 
+.search_form { display: flex; gap: 8px; }
+
+.search_btn {
+    flex: none;
+    padding: 0 20px;
+    font-family: "Syne", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $bg-deep;
+    background: $accent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    &:hover { background: $accent-light; }
+}
+
 .input {
+    flex: 1;
+    min-width: 0;
     width: 100%;
     padding: 14px 18px;
     font: inherit;

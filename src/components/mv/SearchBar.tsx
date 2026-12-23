@@ -5,6 +5,7 @@ export type TypeFilter = "all" | "movie" | "series"
 type Props = {
     value: string
     onChange: (v: string) => void
+    onSearch: () => void
     filter: TypeFilter
     onFilter: (f: TypeFilter) => void
 }
@@ -15,17 +16,27 @@ const FILTERS: { key: TypeFilter; label: string }[] = [
     { key: "series", label: "Series" },
 ]
 
-export default function SearchBar({ value, onChange, filter, onFilter }: Props) {
+export default function SearchBar({ value, onChange, onSearch, filter, onFilter }: Props) {
     return (
         <div className={styles.search}>
-            <input
-                type="search"
-                className={styles.input}
-                placeholder="Search movies and series…"
-                aria-label="Search movies and series"
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-            />
+            <form
+                className={styles.search_form}
+                role="search"
+                onSubmit={(e) => {
+                    e.preventDefault()
+                    onSearch()
+                }}
+            >
+                <input
+                    type="search"
+                    className={styles.input}
+                    placeholder="Search movies and series…"
+                    aria-label="Search movies and series"
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                />
+                <button type="submit" className={styles.search_btn}>Search</button>
+            </form>
             <div className={styles.filters} role="group" aria-label="Filter by type">
                 {FILTERS.map((f) => (
                     <button
