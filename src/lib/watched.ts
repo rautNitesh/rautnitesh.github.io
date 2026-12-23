@@ -30,11 +30,13 @@ const valid = (x: any): x is WatchedItem =>
     typeof x.isSeries === "boolean" && typeof x.at === "number"
 
 /** Accept only absolute http(s) URLs so a stored value can never run script (javascript:, data:). */
+const MAX_LINK = 2000
+
 export function safeLink(input: unknown): string | null {
     if (typeof input !== "string" || !input.trim()) return null
     try {
         const u = new URL(input.trim())
-        return u.protocol === "http:" || u.protocol === "https:" ? u.href : null
+        return (u.protocol === "http:" || u.protocol === "https:") && u.href.length <= MAX_LINK ? u.href : null
     } catch {
         return null
     }
@@ -257,7 +259,6 @@ export function parseWatched(x: unknown): WatchedItem | null {
     if (image !== null && !short(image, 2000)) return null
     if (season !== undefined && !short(season, 10)) return null
     if (episode !== undefined && !short(episode, 10)) return null
-    if (link !== undefined && !short(link, 2000)) return null
     const safe = safeLink(link)
     return {
         id, title, image, isSeries,

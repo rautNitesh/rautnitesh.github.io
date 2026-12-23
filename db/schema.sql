@@ -21,6 +21,8 @@ create table if not exists mv_watched (
     primary key (user_id, title_id)
 );
 
+alter table mv_watched add column if not exists deleted boolean not null default false;
+
 create table if not exists mv_progress (
     user_id uuid not null references users on delete cascade,
     title_id text not null,

@@ -7,7 +7,9 @@ export async function POST(req: Request) {
     const json = await readJson(req)
     if (json instanceof Response) return json
     const user = await currentUser()
-    if (!user) return fail(401, "Not signed in.")
+    // The cookie is shared by all tabs: refuse a tab that still thinks it is someone else.
+    const claimed = (json.body as { userId?: unknown } | null)?.userId
+    if (!user || claimed !== user.id) return fail(401, "Not signed in.")
     const ops = parseOps(json.body)
     if (!ops) return fail(400, "Invalid history data.")
     await applyOps(user.id, ops)

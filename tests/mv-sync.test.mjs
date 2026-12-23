@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { markWatched, markEpisode, removeWatched, loadWatched, loadProgress } from "../src/lib/watched.ts"
-import { sync, queueOp, clearLocal } from "../src/lib/mv-sync.ts"
+import { sync, queueOp, clearLocal, SessionChanged } from "../src/lib/mv-sync.ts"
 
 const mem = () => {
     const m = new Map()
@@ -91,4 +91,27 @@ test("guests queue nothing, and clearLocal empties everything", async () => {
     assert.deepEqual(calls[0], [])
     assert.deepEqual(loadWatched(s), [])
     assert.equal(loadProgress("tt0000003", s).upTo, null)
+})
+
+test("a background sync never takes over another account's cache", async () => {
+    const s = mem()
+    await sync("b", server().send, s)
+    queueOp({ type: "unwatched", id: "tt0000001", at: 1 }, s)
+    const stale = server()
+    await assert.rejects(sync("a", stale.send, s, false), SessionChanged)
+    assert.deepEqual(stale.calls, [])
+    const b = server()
+    await sync("b", b.send, s)
+    assert.equal(b.calls[0].length, 1)
+})
+
+test("a background sync never claims guest history", async () => {
+    const s = mem()
+    markWatched(item("tt0000001"), s, 1)
+    const stale = server()
+    await assert.rejects(sync("a", stale.send, s, false), SessionChanged)
+    assert.deepEqual(stale.calls, [])
+    const b = server()
+    await sync("b", b.send, s)
+    assert.equal(b.calls[0].length, 1)
 })

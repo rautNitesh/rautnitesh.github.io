@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { parseOps } from "../src/lib/mv-ops.ts"
+import { safeLink } from "../src/lib/watched.ts"
 
 const item = { id: "tt1375666", title: "T", image: null, isSeries: false, at: 5 }
 const watched = (extra) => ({ ops: [{ type: "watched", item: { ...item, ...extra } }] })
@@ -32,3 +33,12 @@ test("a title without a poster is kept", () => {
     const { image, ...noImage } = item
     assert.equal(parseOps({ ops: [{ type: "watched", item: noImage }] }, 10)?.[0].item.image, null)
 })
+test("an over-long link is dropped, not the whole title", () => {
+    for (const link of ["https://x.co/" + "a".repeat(2000), "https://x.co/" + " é".repeat(400)]) {
+        const ops = parseOps(watched({ link }), 10)
+        assert.equal(ops?.[0].item.id, item.id)
+        assert.equal("link" in ops[0].item, false)
+    }
+})
+test("the link form refuses an over-long link", () =>
+    assert.equal(safeLink("https://x.co/" + "a".repeat(2000)), null))

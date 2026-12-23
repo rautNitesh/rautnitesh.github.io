@@ -61,7 +61,7 @@ function ContinueLink({ link, onSave }: { link?: string; onSave: (link: string |
                     <button type="button" className={styles.mark_btn} onClick={() => onSave(null)}>Clear</button>
                 )}
             </div>
-            {error && <p className={styles.muted}>Enter a full http(s) link, e.g. https://…</p>}
+            {error && <p className={styles.muted}>Enter a full http(s) link of at most 2000 characters.</p>}
             {link && !error && <p className={styles.muted}>Continue watching opens this link.</p>}
         </form>
     )
