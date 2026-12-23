@@ -12,7 +12,7 @@ export default function Header() {
                             <li><a href="#skills">Skills</a></li>
                             <li><a href="#latest-works">Portfolio</a></li>
                             <li>
-                                <a href="mailto:contact@niteshraut.com.np" className={styles.mail_link}>
+                                <a href="mailto:rautesh6@gmail.com" className={styles.mail_link}>
                                     Mail
                                 </a>
                             </li>
@@ -30,7 +30,7 @@ export default function Header() {
                     <span className={styles.sep} aria-hidden="true" />
                     <a href="#latest-works">Work</a>
                     <span className={styles.sep} aria-hidden="true" />
-                    <a href="mailto:contact@niteshraut.com.np" className={styles.mail_pill}>Mail</a>
+                    <a href="mailto:rautesh6@gmail.com" className={styles.mail_pill}>Mail</a>
                 </div>
             </nav>
         </>
