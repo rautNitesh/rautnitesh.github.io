@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { PLAYER_SRC, formatDate } from "@/lib/imdb"
 import { useSeason, useTitle } from "@/lib/mv-queries"
-import { WatchedItem, safeLink } from "@/lib/watched"
+import { Progress, WatchedItem, safeLink } from "@/lib/watched"
 import SeasonList from "./SeasonList"
 import Skeleton from "react-loading-skeleton"
 import { DetailSkeleton, ErrorState, Poster, SeasonsSkeleton, useShowLoading } from "./Skeletons"
@@ -23,6 +23,8 @@ type Props = {
     season?: string
     episode?: string
     onMark: (item: Omit<WatchedItem, "at">) => void
+    onProgress: (id: string, p: Progress) => void
+    syncVersion: number
     continueLink?: string
     onSaveLink: (item: Omit<WatchedItem, "at" | "link">, link: string | null) => void
     onClose: () => void
@@ -65,7 +67,7 @@ function ContinueLink({ link, onSave }: { link?: string; onSave: (link: string |
     )
 }
 
-export default function TitleDetail({ id, season, episode, onMark, continueLink, onSaveLink, onClose }: Props) {
+export default function TitleDetail({ id, season, episode, onMark, onProgress, syncVersion, continueLink, onSaveLink, onClose }: Props) {
     const { data, isError: error, refetch } = useTitle(id)
     const showSkeleton = useShowLoading(!data && !error)
     // The API sometimes labels a series as a movie and omits its seasons. Season 1 of such a
@@ -197,6 +199,8 @@ export default function TitleDetail({ id, season, episode, onMark, continueLink,
                                 seasons={seasons}
                                 initialSeason={season}
                                 initialEpisode={episode}
+                                onProgress={onProgress}
+                                syncVersion={syncVersion}
                                 onMarkEpisode={(s, e) =>
                                     onMark({ id, title: data.title, image: data.image, isSeries: true, season: s, episode: e })}
                             />

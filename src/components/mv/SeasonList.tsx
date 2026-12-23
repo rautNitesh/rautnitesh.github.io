@@ -4,7 +4,7 @@ import { KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 import { formatDate } from "@/lib/imdb"
 import { useSeasonsCache } from "@/lib/mv-queries"
 import {
-    EpisodeRef, SeasonStatus, isEpisodeWatched, loadProgress, markEpisode, nextEpisode, seasonStatus, unmarkEpisode,
+    EpisodeRef, Progress, SeasonStatus, isEpisodeWatched, loadProgress, markEpisode, nextEpisode, seasonStatus, unmarkEpisode,
 } from "@/lib/watched"
 import { EpisodesSkeleton, ErrorState, useShowLoading } from "./Skeletons"
 import styles from "./mv.module.scss"
@@ -15,6 +15,8 @@ type Props = {
     initialSeason?: string
     initialEpisode?: string
     onMarkEpisode: (season: string, episode: string) => void
+    onProgress: (id: string, p: Progress) => void
+    syncVersion: number
 }
 
 const label = (s: { id: string; name: string }) => s.name || `Season ${s.id}`
@@ -27,7 +29,7 @@ function StatusLine({ st }: { st: SeasonStatus }) {
     return <span className={styles.st_part}>Partly watched</span>
 }
 
-export default function SeasonList({ titleId, seasons, initialSeason, initialEpisode, onMarkEpisode }: Props) {
+export default function SeasonList({ titleId, seasons, initialSeason, initialEpisode, onMarkEpisode, onProgress, syncVersion }: Props) {
     const [progress, setProgress] = useState(() => loadProgress(titleId))
     const [active, setActive] = useState(() => {
         if (seasons.some((s) => s.id === initialSeason)) return initialSeason as string
@@ -39,7 +41,7 @@ export default function SeasonList({ titleId, seasons, initialSeason, initialEpi
     const target = useRef<HTMLLIElement | null>(null)
     const tabRefs = useRef(new Map<string, HTMLButtonElement>())
 
-    useEffect(() => setProgress(loadProgress(titleId)), [titleId])
+    useEffect(() => setProgress(loadProgress(titleId)), [titleId, syncVersion])
 
     // Load the open season, the one you're on and the one after it (to name "Up next").
     const ids = useMemo(() => seasons.map((s) => s.id), [seasons])
@@ -82,11 +84,16 @@ export default function SeasonList({ titleId, seasons, initialSeason, initialEpi
     const commit = (ref: EpisodeRef) => {
         const { progress: next, advanced } = markEpisode(titleId, ref)
         setProgress(next)
+        onProgress(titleId, next)
         // Only move "Continue watching" forward, never back to an older episode.
         if (advanced) onMarkEpisode(ref.season, ref.episode)
     }
-    const toggle = (ref: EpisodeRef) =>
-        isEpisodeWatched(progress, ref) ? setProgress(unmarkEpisode(titleId, ref)) : commit(ref)
+    const toggle = (ref: EpisodeRef) => {
+        if (!isEpisodeWatched(progress, ref)) return commit(ref)
+        const next = unmarkEpisode(titleId, ref)
+        setProgress(next)
+        onProgress(titleId, next)
+    }
 
     if (!seasons.length) return null
     const st = statuses[i]

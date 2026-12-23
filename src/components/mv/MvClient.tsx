@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { SearchResult, isSeriesType } from "@/lib/imdb"
 import { useSearch, useSeed } from "@/lib/mv-queries"
-import { WatchedItem, loadWatched, markWatched, removeWatched, setWatchedLink, watchedHref } from "@/lib/watched"
+import { Progress, WatchedItem, loadWatched, markWatched, removeWatched, setWatchedLink, watchedHref } from "@/lib/watched"
 import SearchBar, { TypeFilter } from "./SearchBar"
 import TitleCard from "./TitleCard"
 import TitleDetail from "./TitleDetail"
+import AuthPanel from "./AuthPanel"
+import { useAccount } from "./useAccount"
 import WatchedRow from "./WatchedRow"
 import { ErrorState, GridSkeleton, useShowLoading } from "./Skeletons"
 import styles from "./mv.module.scss"
@@ -33,6 +35,14 @@ export default function MvClient() {
     const [filter, setFilter] = useState<TypeFilter>("all")
     const [selected, setSelected] = useState<Selection>(null)
     const [watched, setWatched] = useState<WatchedItem[]>([])
+    const [syncVersion, setSyncVersion] = useState(0)
+    // The local cache changed underneath us (sync or logout): read it again.
+    const refresh = useCallback(() => {
+        setWatched(loadWatched())
+        setSyncVersion((v) => v + 1)
+    }, [])
+    const account = useAccount(refresh)
+    const { push } = account
 
     const query = useDebounced(input.trim(), 350)
     const searching = query.length > 0
@@ -64,10 +74,22 @@ export default function MvClient() {
         history.pushState(null, "", window.location.pathname)
         setSelected(null)
     }, [])
-    const mark = useCallback((item: Omit<WatchedItem, "at">) => setWatched(markWatched(item)), [])
-    const remove = useCallback((id: string) => setWatched(removeWatched(id)), [])
-    const saveLink = useCallback((item: Omit<WatchedItem, "at" | "link">, link: string | null) =>
-        setWatched(setWatchedLink(item, link)), [])
+    const mark = useCallback((item: Omit<WatchedItem, "at">) => {
+        const list = markWatched(item)
+        setWatched(list)
+        push({ type: "watched", item: list[0] })
+    }, [push])
+    const remove = useCallback((id: string) => {
+        setWatched(removeWatched(id))
+        push({ type: "unwatched", id, at: Date.now() })
+    }, [push])
+    const saveLink = useCallback((item: Omit<WatchedItem, "at" | "link">, link: string | null) => {
+        const list = setWatchedLink(item, link)
+        setWatched(list)
+        push({ type: "watched", item: list[0] })
+    }, [push])
+    const saveProgress = useCallback((id: string, progress: Progress) =>
+        push({ type: "progress", id, progress }), [push])
 
     // Filtering is derived from cached data: no network on All / Movies / Series.
     const shown: SearchResult[] = useMemo(() => {
@@ -87,6 +109,7 @@ export default function MvClient() {
                 <div className="section-title">
                     <h2>Movies &amp; <span>Series</span></h2>
                 </div>
+                <AuthPanel account={account} />
                 <SearchBar value={input} onChange={setInput} filter={filter} onFilter={setFilter} />
                 <WatchedRow items={watched} onRemove={remove} onOpen={openWatched} />
 
@@ -123,6 +146,8 @@ export default function MvClient() {
                     season={selected.season}
                     episode={selected.episode}
                     onMark={mark}
+                    onProgress={saveProgress}
+                    syncVersion={syncVersion}
                     continueLink={watched.find((w) => w.id === selected.id)?.link}
                     onSaveLink={saveLink}
                     onClose={close}

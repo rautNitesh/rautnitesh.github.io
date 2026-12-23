@@ -252,7 +252,8 @@ export const isTitleId = (x: unknown): x is string => typeof x === "string" && /
 /** A known-good copy of an item (unknown keys and unsafe links dropped), or null. */
 export function parseWatched(x: unknown): WatchedItem | null {
     if (!valid(x) || !isTitleId(x.id) || !short(x.title, 300) || !Number.isSafeInteger(x.at)) return null
-    const { id, title, image, isSeries, season, episode, link, at } = x
+    const { id, title, isSeries, season, episode, link, at } = x
+    const image = x.image ?? null
     if (image !== null && !short(image, 2000)) return null
     if (season !== undefined && !short(season, 10)) return null
     if (episode !== undefined && !short(episode, 10)) return null

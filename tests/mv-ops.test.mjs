@@ -28,3 +28,7 @@ test("rejects the whole batch on bad data", () => {
     assert.equal(parseOps({ ops: Array(501).fill({ type: "unwatched", id: "tt1375666", at: 1 }) }, 10), null)
     assert.equal(parseOps({}, 10), null)
 })
+test("a title without a poster is kept", () => {
+    const { image, ...noImage } = item
+    assert.equal(parseOps({ ops: [{ type: "watched", item: noImage }] }, 10)?.[0].item.image, null)
+})
