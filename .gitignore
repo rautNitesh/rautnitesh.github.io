@@ -38,3 +38,7 @@ next-env.d.ts
 # docs
 /docs/
 .superpowers/
+
+# env files (secrets)
+.env
+.env.*
