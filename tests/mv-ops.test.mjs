@@ -42,3 +42,9 @@ test("an over-long link is dropped, not the whole title", () => {
 })
 test("the link form refuses an over-long link", () =>
     assert.equal(safeLink("https://x.co/" + "a".repeat(2000)), null))
+test("text the database cannot store is rejected, emoji are not", () => {
+    for (const title of ["a\u0000b", "a\ud800b"]) assert.equal(parseOps(watched({ title }), 10), null)
+    const progress = { upTo: null, off: ["1:\u0000"], at: 1 }
+    assert.equal(parseOps({ ops: [{ type: "progress", id: "tt1375666", progress }] }, 10), null)
+    assert.equal(parseOps(watched({ title: "Film 🎬" }), 10)[0].item.title, "Film 🎬")
+})

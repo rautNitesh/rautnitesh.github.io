@@ -10,7 +10,7 @@ export function parseCredentials(body: unknown): { email: string; password: stri
     const { email, password } = (body ?? {}) as Record<string, unknown>
     if (typeof email !== "string" || typeof password !== "string") return null
     const clean = email.trim().toLowerCase()
-    if (clean.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return null
+    if (clean.length > 254 || /[\p{Cc}\p{Surrogate}]/u.test(clean) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return null
     if (password.length < 8 || password.length > 200) return null
     return { email: clean, password }
 }

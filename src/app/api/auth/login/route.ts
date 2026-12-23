@@ -1,6 +1,7 @@
 import { sql } from "@/lib/server/db"
-import { fail, readJson } from "@/lib/server/http"
+import { fail, handle, readJson } from "@/lib/server/http"
 import { hashPassword, parseCredentials, verifyPassword } from "@/lib/server/password"
+import { withinLimit } from "@/lib/server/rate-limit"
 import { createSession } from "@/lib/server/session"
 
 const MAX_ATTEMPTS = 10
@@ -9,11 +10,14 @@ const WRONG = "Wrong email or password."
 // Verified against unknown emails so they take as long as a wrong password.
 let dummy: Promise<string> | undefined
 
-export async function POST(req: Request) {
+export const POST = handle(async (req) => {
     const json = await readJson(req)
     if (json instanceof Response) return json
     const creds = parseCredentials(json.body)
     if (!creds) return fail(401, WRONG)
+
+    if (!(await withinLimit(req, "login", 30, 15 * 60)))
+        return fail(429, "Too many attempts. Try again later.")
 
     // Count the attempt before checking it, so parallel guesses cannot outrun the lock.
     const rows = await sql()`update users set
@@ -36,4 +40,4 @@ export async function POST(req: Request) {
     await sql()`update users set failed_logins = 0, locked_until = null where id = ${row.id}`
     await createSession(row.id)
     return Response.json({ user: { id: row.id, email: row.email } })
-}
+})

@@ -247,7 +247,10 @@ export function nextEpisode(
  * Strict parsing for data that crosses the network, and a way to overwrite the local cache.
  */
 
-const short = (x: unknown, max: number): x is string => typeof x === "string" && x.length <= max
+// Postgres cannot store NUL or an unpaired surrogate; the query would fail.
+const UNSTORABLE = /[\u0000\p{Surrogate}]/u
+const short = (x: unknown, max: number): x is string =>
+    typeof x === "string" && x.length <= max && !UNSTORABLE.test(x)
 
 export const isTitleId = (x: unknown): x is string => typeof x === "string" && /^tt\d{5,12}$/.test(x)
 
@@ -273,7 +276,7 @@ export function parseProgress(x: unknown): Progress | null {
     if (!validProgress(x) || !Number.isSafeInteger(x.at)) return null
     const { upTo, off, at } = x
     if (upTo && (!short(upTo.season, 10) || !short(upTo.episode, 10))) return null
-    if (off.length > 2000 || !off.every((k) => k.length <= 21)) return null
+    if (off.length > 2000 || !off.every((k) => short(k, 21))) return null
     return { upTo: upTo && { season: upTo.season, episode: upTo.episode }, off: [...off], at }
 }
 

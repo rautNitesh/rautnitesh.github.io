@@ -15,3 +15,7 @@ test("hash round trip", async () => {
     assert.equal(await verifyPassword("x", "garbage"), false)
     assert.notEqual(h, await hashPassword("correct horse"))
 })
+test("rejects emails the database cannot store", () => {
+    for (const email of ["a\u0000@b.co", "a\u0007@b.co", "a\ud800@b.co"])
+        assert.equal(parseCredentials({ email, password: "12345678" }), null, JSON.stringify(email))
+})

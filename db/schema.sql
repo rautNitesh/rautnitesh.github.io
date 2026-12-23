@@ -30,3 +30,9 @@ create table if not exists mv_progress (
     at bigint not null,
     primary key (user_id, title_id)
 );
+
+create table if not exists rate_limits (
+    key text primary key,
+    count int not null,
+    reset_at timestamptz not null
+);
