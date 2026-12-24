@@ -107,12 +107,8 @@ export function removeWatched(id: string, store: StorageLike | null = defaultSto
 }
 
 export function watchedHref(item: WatchedItem): string {
-    const p = new URLSearchParams({ t: item.id })
-    if (item.isSeries && item.season && item.episode) {
-        p.set("s", item.season)
-        p.set("e", item.episode)
-    }
-    return `/mv?${p.toString()}`
+    if (!(item.isSeries && item.season && item.episode)) return `/mv/${item.id}`
+    return `/mv/${item.id}?${new URLSearchParams({ s: item.season, e: item.episode })}`
 }
 
 /* ---------- Per-episode progress ----------
