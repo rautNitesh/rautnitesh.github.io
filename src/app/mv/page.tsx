@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 }
 
 export default async function MvPage() {
-    const titles = await curatedTitles()
+    const { titles } = await curatedTitles()
     const list = {
         "@context": "https://schema.org",
         "@type": "ItemList",

@@ -5,7 +5,7 @@ import { useSeason, useTitle } from "@/lib/mv-queries"
 import { safeLink } from "@/lib/watched"
 import { useMv } from "./MvProvider"
 import SeasonList from "./SeasonList"
-import { SeasonsSkeleton, useShowLoading } from "./Skeletons"
+import { ErrorState, SeasonsSkeleton, useShowLoading } from "./Skeletons"
 import styles from "./mv.module.scss"
 
 function ContinueLink({ link, onSave }: { link?: string; onSave: (link: string | null) => void }) {
@@ -51,7 +51,7 @@ type Props = { id: string; title: string; image: string | null; isSeries: boolea
 export default function TitleActions({ id, title, image, isSeries: knownSeries }: Props) {
     const { watched, syncVersion, mark, saveLink, saveProgress } = useMv()
     // Episodes come from the same API as before, so saved progress keeps matching.
-    const { data } = useTitle(id)
+    const { data, isError, refetch } = useTitle(id)
     // That API sometimes labels a series as a movie and omits its seasons. Season 1 of such a
     // title still lists every season, and has no episodes for a real movie: use it to decide.
     const probe = useSeason(id, "1", !!data && !data.all_seasons?.length)
@@ -59,7 +59,13 @@ export default function TitleActions({ id, title, image, isSeries: knownSeries }
         : probe.data?.episodes.length ? probe.data.all_seasons ?? [{ id: "1", name: "Season 1", api_path: "" }]
         : null
     const isSeries = knownSeries || !!data?.isSeries || !!seasons
-    const showSeasonsSkeleton = useShowLoading(probe.isPending && probe.fetchStatus === "fetching")
+    const probing = probe.isPending && probe.fetchStatus === "fetching"
+    // Until the API answers, a title may still turn out to be a series.
+    const unsure = !knownSeries && ((!data && !isError) || probing)
+    const showSeasonsSkeleton = useShowLoading(probing || (knownSeries && !data && !isError))
+    // Per visit: a history entry may only hold a continue link, which is not "watched".
+    const [movieDone, setMovieDone] = useState(false)
+    useEffect(() => setMovieDone(false), [id])
     // Read after mount: during an in-app navigation the address is updated only then.
     const [start, setStart] = useState<{ season?: string; episode?: string } | null>(null)
     useEffect(() => {
@@ -71,10 +77,13 @@ export default function TitleActions({ id, title, image, isSeries: knownSeries }
     return (
         <>
             <div className={styles.actions}>
-                {!isSeries && (
-                    <button type="button" className={styles.cta_secondary} disabled={!!entry}
-                        onClick={() => mark({ id, title, image, isSeries: false })}>
-                        {entry ? "Watched ✓" : "Mark watched"}
+                {!isSeries && !unsure && (
+                    <button type="button" className={styles.cta_secondary} disabled={movieDone}
+                        onClick={() => {
+                            mark({ id, title, image, isSeries: false })
+                            setMovieDone(true)
+                        }}>
+                        {movieDone ? "Watched ✓" : "Mark watched"}
                     </button>
                 )}
                 <a className={styles.cta_secondary} href={`https://www.imdb.com/title/${id}`} target="_blank" rel="noopener noreferrer">
@@ -83,6 +92,10 @@ export default function TitleActions({ id, title, image, isSeries: knownSeries }
                 <ContinueLink link={entry?.link} onSave={(l) => saveLink({ id, title, image, isSeries }, l)} />
             </div>
 
+            {(isError && !data) || (probe.isError && !probe.data) ? (
+                <ErrorState compact message="Couldn't load episodes and watch tracking."
+                    onRetry={() => { void (data ? probe.refetch() : refetch()) }} />
+            ) : null}
             {showSeasonsSkeleton && !seasons && <SeasonsSkeleton />}
             {seasons && start && (
                 <SeasonList

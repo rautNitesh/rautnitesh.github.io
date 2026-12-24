@@ -7,17 +7,18 @@ import { jsonLd, pageDescription, pageTitle } from "@/lib/seo/content"
 import { CURATED_IDS } from "@/lib/seo/curated"
 import { SITE_URL } from "@/lib/seo/site"
 import { parseSlug, titleSlug } from "@/lib/seo/slug"
-import { curatedTitles } from "@/lib/server/curated"
-import { getRelatedIds, getSeoTitle } from "@/lib/server/tmdb"
+import { curatedTitles, titleForPage } from "@/lib/server/curated"
+import { getRelatedIds } from "@/lib/server/tmdb"
 
 // Built once, then refreshed at most daily.
 export const revalidate = 86400
 
-const load = cache(getSeoTitle)
+const load = cache(titleForPage)
 
 export async function generateStaticParams() {
     // A TMDB hiccup must not fail the build; missing pages are generated on first visit.
-    return (await curatedTitles()).map((t) => ({ slug: titleSlug(t) }))
+    // The bare-id form too: history links use it.
+    return (await curatedTitles()).titles.flatMap((t) => [{ slug: titleSlug(t) }, { slug: t.id }])
 }
 
 type Props = { params: Promise<{ slug: string }> }
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
     const id = parseSlug((await params).slug)
     if (!id) notFound()
-    // Throws when TMDB is unwell, which keeps the previously generated page.
+    // A listed title throws when TMDB is unwell, which keeps the previously generated page.
     const t = await load(id)
     if (!t) return <ApiTitle id={id} />
     const related = await getRelatedIds(t.related)

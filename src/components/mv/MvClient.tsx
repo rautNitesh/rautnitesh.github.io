@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { SearchResult, isSeriesType } from "@/lib/imdb"
 import { useSearch, useSeed } from "@/lib/mv-queries"
+import { searchUrl } from "@/lib/mv-url"
 import SearchBar, { TypeFilter } from "./SearchBar"
 import TitleCard from "./TitleCard"
 import AuthPanel from "./AuthPanel"
@@ -51,11 +52,9 @@ export default function MvClient() {
     }, [setQuery])
     useEffect(() => {
         if (!urlRead) return
-        const p = new URLSearchParams()
-        if (query) p.set("q", query)
-        if (filter !== "all") p.set("type", filter)
-        const search = p.toString()
-        window.history.replaceState(null, "", search ? `?${search}` : window.location.pathname)
+        const next = searchUrl(window.location.search, query, filter)
+        if (next !== window.location.search)
+            window.history.replaceState(null, "", next || window.location.pathname)
     }, [urlRead, query, filter])
 
     // Back to the /mv start page without reloading it.

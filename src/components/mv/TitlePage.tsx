@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { faq, formatReleased, regionName } from "@/lib/seo/content"
+import { CURATED_IDS } from "@/lib/seo/curated"
 import { titleSlug } from "@/lib/seo/slug"
 import type { SeoTitle } from "@/lib/seo/tmdb-map"
 import Shell from "./Shell"
@@ -94,8 +95,10 @@ export default function TitlePage({ title: t, related }: { title: SeoTitle; rela
                     <section>
                         <h2>More like {t.title}</h2>
                         <div className={styles.grid}>
+                            {/* Unlisted pages are not offered to crawlers, which would walk the whole catalogue. */}
                             {related.map((r) => (
-                                <Link key={r.id} href={`/mv/${titleSlug(r)}`} prefetch={false} className={styles.card}>
+                                <Link key={r.id} href={`/mv/${titleSlug(r)}`} prefetch={false} className={styles.card}
+                                    rel={CURATED_IDS.includes(r.id) ? undefined : "nofollow"}>
                                     <div className={styles.poster}>
                                         {r.poster
                                             ? <img src={r.poster} alt={`${r.title} poster`} loading="lazy" />
