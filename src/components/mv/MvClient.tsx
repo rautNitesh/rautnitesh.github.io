@@ -98,6 +98,13 @@ export default function MvClient() {
     const saveProgress = useCallback((id: string, progress: Progress) =>
         push({ type: "progress", id, progress }), [push])
 
+    // Back to the /mv start page without reloading it.
+    const resetSearch = () => {
+        setInput("")
+        setQuery("")
+        setFilter("all")
+    }
+
     // Filtering is derived from cached data: no network on All / Movies / Series.
     const shown: SearchResult[] = useMemo(() => {
         const data = active.data ?? []
@@ -112,7 +119,11 @@ export default function MvClient() {
     return (
         <main className={styles.page}>
             <div className="container">
-                <a href="/" className={styles.back}>← Home</a>
+                {searching || input.trim() ? (
+                    <button type="button" className={styles.back} onClick={resetSearch}>← Movies &amp; Series</button>
+                ) : (
+                    <a href="/" className={styles.back}>← Home</a>
+                )}
                 <div className="section-title">
                     <h2>Movies &amp; <span>Series</span></h2>
                 </div>
