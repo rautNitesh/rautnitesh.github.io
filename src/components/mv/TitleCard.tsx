@@ -1,3 +1,5 @@
+import Link from "next/link"
+import { titleSlug } from "@/lib/seo/slug"
 import { Poster } from "./Skeletons"
 import styles from "./mv.module.scss"
 
@@ -8,16 +10,16 @@ type Props = {
     image?: string | null
     type?: string
     index: number
-    onOpen: (id: string) => void
 }
 
-export default function TitleCard({ id, title, year, image, type, index, onOpen }: Props) {
+export default function TitleCard({ id, title, year, image, type, index }: Props) {
     return (
-        <button
-            type="button"
+        // No prefetch: each would generate a title page and call TMDB.
+        <Link
+            href={`/mv/${titleSlug({ id, title, year })}`}
+            prefetch={false}
             className={styles.card}
             style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
-            onClick={() => onOpen(id)}
         >
             <div className={styles.poster}>
                 <Poster src={image} eager={index < 4} />
@@ -26,6 +28,6 @@ export default function TitleCard({ id, title, year, image, type, index, onOpen 
                 <h3>{title}</h3>
                 <p>{[year, type && /series/i.test(type) ? "Series" : "Movie"].filter(Boolean).join(" · ")}</p>
             </div>
-        </button>
+        </Link>
     )
 }

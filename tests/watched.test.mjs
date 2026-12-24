@@ -49,8 +49,8 @@ test("removeWatched removes by id", () => {
     assert.deepEqual(removeWatched("a", s).map((i) => i.id), ["b"])
 })
 test("watchedHref", () => {
-    assert.equal(watchedHref({ ...item("tt1", { isSeries: true, season: "2", episode: "5" }), at: 1 }), "/mv?t=tt1&s=2&e=5")
-    assert.equal(watchedHref({ ...item("tt1"), at: 1 }), "/mv?t=tt1")
+    assert.equal(watchedHref({ ...item("tt1", { isSeries: true, season: "2", episode: "5" }), at: 1 }), "/mv/tt1?s=2&e=5")
+    assert.equal(watchedHref({ ...item("tt1"), at: 1 }), "/mv/tt1")
 })
 
 import { loadProgress, markEpisode, unmarkEpisode, isEpisodeWatched, compareEp } from "../src/lib/watched.ts"

@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { WatchedItem, watchedHref } from "@/lib/watched"
 import { Poster } from "./Skeletons"
 import styles from "./mv.module.scss"
@@ -5,10 +6,24 @@ import styles from "./mv.module.scss"
 type Props = {
     items: WatchedItem[]
     onRemove: (id: string) => void
-    onOpen: (item: WatchedItem) => void
 }
 
-export default function WatchedRow({ items, onRemove, onOpen }: Props) {
+function Summary({ item }: { item: WatchedItem }) {
+    return (
+        <>
+            <div className={styles.watched_poster}>
+                <Poster src={item.image} />
+            </div>
+            <strong>{item.title}</strong>
+            <em>
+                {item.isSeries && item.season && item.episode ? `S${item.season} · E${item.episode}` : "Watched"}
+                {item.link && " · Resume ↗"}
+            </em>
+        </>
+    )
+}
+
+export default function WatchedRow({ items, onRemove }: Props) {
     if (!items.length) return null
     return (
         <section className={styles.watched_row} aria-label="Continue watching">
@@ -16,32 +31,16 @@ export default function WatchedRow({ items, onRemove, onOpen }: Props) {
             <ul>
                 {items.map((it) => (
                     <li key={it.id}>
-                        <a
-                            href={it.link ?? watchedHref(it)}
-                            {...(it.link
-                                ? { target: "_blank", rel: "noopener noreferrer", title: `Continue at ${new URL(it.link).host}` }
-                                : {
-                                    onClick: (e: React.MouseEvent) => {
-                                        // Keep the SPA (and React Query cache) alive; let modified clicks open a new tab.
-                                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-                                        e.preventDefault()
-                                        onOpen(it)
-                                    },
-                                })}
-                        >
-                            <div className={styles.watched_poster}>
-                                <Poster src={it.image} />
-                            </div>
-                            <strong>{it.title}</strong>
-                            <em>
-                                {it.isSeries && it.season && it.episode ? `S${it.season} · E${it.episode}` : "Watched"}
-                                {it.link && " · Resume ↗"}
-                            </em>
-                        </a>
-                        {it.link && (
-                            <button type="button" className={styles.watched_details} onClick={() => onOpen(it)}>
-                                Details
-                            </button>
+                        {it.link ? (
+                            <>
+                                <a href={it.link} target="_blank" rel="noopener noreferrer"
+                                    title={`Continue at ${new URL(it.link).host}`}>
+                                    <Summary item={it} />
+                                </a>
+                                <Link href={watchedHref(it)} prefetch={false} className={styles.watched_details}>Details</Link>
+                            </>
+                        ) : (
+                            <Link href={watchedHref(it)} prefetch={false}><Summary item={it} /></Link>
                         )}
                         <button type="button" onClick={() => onRemove(it.id)} aria-label={`Remove ${it.title}`}>×</button>
                     </li>

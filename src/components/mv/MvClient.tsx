@@ -1,12 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { SearchResult, isSeriesType } from "@/lib/imdb"
 import { useSearch, useSeed } from "@/lib/mv-queries"
-import { WatchedItem, loadWatched, markWatched, removeWatched, setWatchedLink, watchedHref } from "@/lib/watched"
+import { searchUrl } from "@/lib/mv-url"
 import SearchBar, { TypeFilter } from "./SearchBar"
 import TitleCard from "./TitleCard"
-import TitleDetail from "./TitleDetail"
+import AuthPanel from "./AuthPanel"
+import { useMv } from "./MvProvider"
 import WatchedRow from "./WatchedRow"
 import { ErrorState, GridSkeleton, useShowLoading } from "./Skeletons"
 import styles from "./mv.module.scss"
@@ -17,57 +18,51 @@ function useDebounced<T>(value: T, ms: number) {
         const t = setTimeout(() => setV(value), ms)
         return () => clearTimeout(t)
     }, [value, ms])
-    return v
-}
-
-type Selection = { id: string; season?: string; episode?: string } | null
-
-function readUrl(): Selection {
-    const p = new URLSearchParams(window.location.search)
-    const id = p.get("t")
-    return id ? { id, season: p.get("s") ?? undefined, episode: p.get("e") ?? undefined } : null
+    // The setter skips the wait, for when the search is submitted.
+    return [v, setV] as const
 }
 
 export default function MvClient() {
     const [input, setInput] = useState("")
     const [filter, setFilter] = useState<TypeFilter>("all")
-    const [selected, setSelected] = useState<Selection>(null)
-    const [watched, setWatched] = useState<WatchedItem[]>([])
+    const [urlRead, setUrlRead] = useState(false)
+    const { account, watched, remove } = useMv()
 
-    const query = useDebounced(input.trim(), 350)
+    const [query, setQuery] = useDebounced(input.trim(), 350)
     const searching = query.length > 0
     const search = useSearch(query)
     const seed = useSeed(!searching)
     const active = searching ? search : seed
+    const submitSearch = () => {
+        const next = input.trim()
+        setQuery(next)
+        // Submitting the same words again retries a failed search.
+        if (next && next === query && search.isError) void search.refetch()
+    }
 
+    // The search lives in the URL, so Back from a title page returns to the same results.
     useEffect(() => {
-        setWatched(loadWatched())
-        setSelected(readUrl())
-        const onPop = () => setSelected(readUrl())
-        window.addEventListener("popstate", onPop)
-        return () => window.removeEventListener("popstate", onPop)
-    }, [])
+        const p = new URLSearchParams(window.location.search)
+        const q = p.get("q") ?? ""
+        setInput(q)
+        setQuery(q.trim())
+        const type = p.get("type")
+        if (type === "movie" || type === "series") setFilter(type)
+        setUrlRead(true)
+    }, [setQuery])
+    useEffect(() => {
+        if (!urlRead) return
+        const next = searchUrl(window.location.search, query, filter)
+        if (next !== window.location.search)
+            window.history.replaceState(null, "", next || window.location.pathname)
+    }, [urlRead, query, filter])
 
-    const open = useCallback((id: string) => {
-        history.pushState(null, "", `?t=${encodeURIComponent(id)}`)
-        setSelected({ id })
-    }, [])
-    const openWatched = useCallback((it: WatchedItem) => {
-        history.pushState(null, "", watchedHref(it))
-        setSelected({
-            id: it.id,
-            season: it.isSeries ? it.season : undefined,
-            episode: it.isSeries ? it.episode : undefined,
-        })
-    }, [])
-    const close = useCallback(() => {
-        history.pushState(null, "", window.location.pathname)
-        setSelected(null)
-    }, [])
-    const mark = useCallback((item: Omit<WatchedItem, "at">) => setWatched(markWatched(item)), [])
-    const remove = useCallback((id: string) => setWatched(removeWatched(id)), [])
-    const saveLink = useCallback((item: Omit<WatchedItem, "at" | "link">, link: string | null) =>
-        setWatched(setWatchedLink(item, link)), [])
+    // Back to the /mv start page without reloading it.
+    const resetSearch = () => {
+        setInput("")
+        setQuery("")
+        setFilter("all")
+    }
 
     // Filtering is derived from cached data: no network on All / Movies / Series.
     const shown: SearchResult[] = useMemo(() => {
@@ -83,12 +78,17 @@ export default function MvClient() {
     return (
         <main className={styles.page}>
             <div className="container">
-                <a href="/" className={styles.back}>← Home</a>
+                {searching || input.trim() ? (
+                    <button type="button" className={styles.back} onClick={resetSearch}>← Movies &amp; Series</button>
+                ) : (
+                    <a href="/" className={styles.back}>← Home</a>
+                )}
                 <div className="section-title">
                     <h2>Movies &amp; <span>Series</span></h2>
                 </div>
-                <SearchBar value={input} onChange={setInput} filter={filter} onFilter={setFilter} />
-                <WatchedRow items={watched} onRemove={remove} onOpen={openWatched} />
+                <AuthPanel account={account} />
+                <SearchBar value={input} onChange={setInput} onSearch={submitSearch} filter={filter} onFilter={setFilter} />
+                <WatchedRow items={watched} onRemove={remove} />
 
                 {showSkeleton && <GridSkeleton />}
                 {active.isError && !active.data && (
@@ -109,7 +109,7 @@ export default function MvClient() {
                         style={{ opacity: active.isPlaceholderData ? 0.6 : 1, transition: "opacity 0.2s ease" }}
                     >
                         {shown.map((r, i) => (
-                            <TitleCard key={r.id} index={i} onOpen={open}
+                            <TitleCard key={r.id} index={i}
                                 id={r.id} title={r.title} year={r.year}
                                 image={r.image_large ?? r.image} type={r.type} />
                         ))}
@@ -117,17 +117,6 @@ export default function MvClient() {
                     </>
                 )}
             </div>
-            {selected && (
-                <TitleDetail
-                    id={selected.id}
-                    season={selected.season}
-                    episode={selected.episode}
-                    onMark={mark}
-                    continueLink={watched.find((w) => w.id === selected.id)?.link}
-                    onSaveLink={saveLink}
-                    onClose={close}
-                />
-            )}
         </main>
     )
 }

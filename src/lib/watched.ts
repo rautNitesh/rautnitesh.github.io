@@ -1,3 +1,5 @@
+import type { State } from "./mv-ops.ts"
+
 export type WatchedItem = {
     id: string
     title: string
@@ -15,7 +17,7 @@ const KEY = "mv:watched:v1"
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem">
 
-function defaultStore(): StorageLike | null {
+export function defaultStore(): StorageLike | null {
     try {
         return typeof window === "undefined" ? null : window.localStorage
     } catch {
@@ -28,11 +30,13 @@ const valid = (x: any): x is WatchedItem =>
     typeof x.isSeries === "boolean" && typeof x.at === "number"
 
 /** Accept only absolute http(s) URLs so a stored value can never run script (javascript:, data:). */
+const MAX_LINK = 2000
+
 export function safeLink(input: unknown): string | null {
     if (typeof input !== "string" || !input.trim()) return null
     try {
         const u = new URL(input.trim())
-        return u.protocol === "http:" || u.protocol === "https:" ? u.href : null
+        return (u.protocol === "http:" || u.protocol === "https:") && u.href.length <= MAX_LINK ? u.href : null
     } catch {
         return null
     }
@@ -103,12 +107,8 @@ export function removeWatched(id: string, store: StorageLike | null = defaultSto
 }
 
 export function watchedHref(item: WatchedItem): string {
-    const p = new URLSearchParams({ t: item.id })
-    if (item.isSeries && item.season && item.episode) {
-        p.set("s", item.season)
-        p.set("e", item.episode)
-    }
-    return `/mv?${p.toString()}`
+    if (!(item.isSeries && item.season && item.episode)) return `/mv/${item.id}`
+    return `/mv/${item.id}?${new URLSearchParams({ s: item.season, e: item.episode })}`
 }
 
 /* ---------- Per-episode progress ----------
@@ -137,7 +137,7 @@ const validProgress = (x: any): x is Progress =>
     !!x && (x.upTo === null || validRef(x.upTo)) && Array.isArray(x.off) &&
     x.off.every((k: unknown) => typeof k === "string") && typeof x.at === "number"
 
-function loadAllProgress(store: StorageLike | null): ProgressMap {
+export function loadAllProgress(store: StorageLike | null = defaultStore()): ProgressMap {
     if (!store) return {}
     try {
         const raw = JSON.parse(store.getItem(PKEY) ?? "{}")
@@ -237,4 +237,51 @@ export function nextEpisode(
         if (ep) return { season: s.id, episode: ep }
     }
     return null
+}
+
+/* ---------- Server sync ----------
+ * Strict parsing for data that crosses the network, and a way to overwrite the local cache.
+ */
+
+// Postgres cannot store NUL or an unpaired surrogate; the query would fail.
+const UNSTORABLE = /[\u0000\p{Surrogate}]/u
+const short = (x: unknown, max: number): x is string =>
+    typeof x === "string" && x.length <= max && !UNSTORABLE.test(x)
+
+export const isTitleId = (x: unknown): x is string => typeof x === "string" && /^tt\d{5,12}$/.test(x)
+
+/** A known-good copy of an item (unknown keys and unsafe links dropped), or null. */
+export function parseWatched(x: unknown): WatchedItem | null {
+    if (!valid(x) || !isTitleId(x.id) || !short(x.title, 300) || !Number.isSafeInteger(x.at)) return null
+    const { id, title, isSeries, season, episode, link, at } = x
+    const image = x.image ?? null
+    if (image !== null && !short(image, 2000)) return null
+    if (season !== undefined && !short(season, 10)) return null
+    if (episode !== undefined && !short(episode, 10)) return null
+    const safe = safeLink(link)
+    return {
+        id, title, image, isSeries,
+        ...(season !== undefined && { season }),
+        ...(episode !== undefined && { episode }),
+        ...(safe && { link: safe }),
+        at,
+    }
+}
+
+export function parseProgress(x: unknown): Progress | null {
+    if (!validProgress(x) || !Number.isSafeInteger(x.at)) return null
+    const { upTo, off, at } = x
+    if (upTo && (!short(upTo.season, 10) || !short(upTo.episode, 10))) return null
+    if (off.length > 2000 || !off.every((k) => short(k, 21))) return null
+    return { upTo: upTo && { season: upTo.season, episode: upTo.episode }, off: [...off], at }
+}
+
+/** Replace the local cache with what the server holds. */
+export function replaceState(state: State, store: StorageLike | null = defaultStore()) {
+    try {
+        store?.setItem(KEY, JSON.stringify(state.watched))
+        store?.setItem(PKEY, JSON.stringify(state.progress))
+    } catch {
+        /* quota / private mode */
+    }
 }
