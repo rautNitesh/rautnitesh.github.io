@@ -1,6 +1,11 @@
+"use client"
+
+import { usePathname } from "next/navigation"
 import styles from "./Header.module.scss"
 
 export default function Header() {
+    // The pill only links to portfolio sections, and covers content on /mv.
+    const showPill = !usePathname()?.startsWith("/mv")
     return (
         <>
             <header className={styles.header}>
@@ -12,7 +17,7 @@ export default function Header() {
                             <li><a href="#skills">Skills</a></li>
                             <li><a href="#latest-works">Portfolio</a></li>
                             <li>
-                                <a href="mailto:contact@niteshraut.com.np" className={styles.mail_link}>
+                                <a href="mailto:rautesh6@gmail.com" className={styles.mail_link}>
                                     Mail
                                 </a>
                             </li>
@@ -22,17 +27,19 @@ export default function Header() {
             </header>
 
             {/* Mobile: floating bottom pill — no hamburger */}
-            <nav className={styles.mobile_nav} aria-label="Mobile navigation">
-                <div className={styles.pill}>
-                    <a href="#about-me">About</a>
-                    <span className={styles.sep} aria-hidden="true" />
-                    <a href="#skills">Skills</a>
-                    <span className={styles.sep} aria-hidden="true" />
-                    <a href="#latest-works">Work</a>
-                    <span className={styles.sep} aria-hidden="true" />
-                    <a href="mailto:contact@niteshraut.com.np" className={styles.mail_pill}>Mail</a>
-                </div>
-            </nav>
+            {showPill && (
+                <nav className={styles.mobile_nav} aria-label="Mobile navigation">
+                    <div className={styles.pill}>
+                        <a href="#about-me">About</a>
+                        <span className={styles.sep} aria-hidden="true" />
+                        <a href="#skills">Skills</a>
+                        <span className={styles.sep} aria-hidden="true" />
+                        <a href="#latest-works">Work</a>
+                        <span className={styles.sep} aria-hidden="true" />
+                        <a href="mailto:rautesh6@gmail.com" className={styles.mail_pill}>Mail</a>
+                    </div>
+                </nav>
+            )}
         </>
     )
 }
