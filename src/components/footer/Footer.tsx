@@ -1,6 +1,10 @@
+"use client"
+
+import { usePathname } from "next/navigation"
 import styles from "./Footer.module.scss"
 
 export default function Footer() {
+    if (usePathname()?.startsWith("/m/")) return null
     return (
         <footer className={styles.footer}>
             <div className="container">
