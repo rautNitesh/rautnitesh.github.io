@@ -4,8 +4,9 @@ import { usePathname } from "next/navigation"
 import styles from "./Header.module.scss"
 
 export default function Header() {
-    // The pill only links to portfolio sections, and covers content on /mv.
-    const showPill = !usePathname()?.startsWith("/mv")
+    // The pill only links to portfolio sections, and covers content on /mv and /nepse.
+    const path = usePathname()
+    const showPill = !path?.startsWith("/mv") && !path?.startsWith("/nepse")
     return (
         <>
             <header className={styles.header}>
@@ -16,6 +17,7 @@ export default function Header() {
                             <li><a href="#about-me">About</a></li>
                             <li><a href="#skills">Skills</a></li>
                             <li><a href="#latest-works">Portfolio</a></li>
+                            <li><a href="/nepse">NEPSE</a></li>
                             <li>
                                 <a href="mailto:rautesh6@gmail.com" className={styles.mail_link}>
                                     Mail

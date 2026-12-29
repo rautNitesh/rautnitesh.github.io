@@ -1,0 +1,32 @@
+name: NEPSE price sync
+
+on:
+  schedule:
+    # UTC times; Nepal is UTC+5:45. The source updates about 5 and 20 past the hour, Mon-Fri.
+    - cron: "35 5-10 * * 1-5" # hourly, 11:20 to 16:20 in Nepal
+    - cron: "30 11 * * 1-5" # 17:15, final pass including new dividends
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: "Load the last five years"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/nepse-sync.mjs ${{ inputs.backfill && '--backfill' || '' }}
+        env:
+          SUPABASE_URL: https://irqmsqsdaskbklxfkoup.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

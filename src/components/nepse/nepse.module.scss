@@ -1,0 +1,208 @@
+$bg-deep:      #0a0f1a;
+$bg-dark:      #0d1117;
+$bg-card:      #131c2e;
+$accent:       #e8a020;
+$accent-light: #f0c060;
+$text:         #f0ede8;
+$muted:        #9aa7bb;
+$line:         rgba(154, 167, 187, 0.16);
+
+.page {
+    min-height: 100vh;
+    background: $bg-dark;
+    padding: 88px 0 80px;
+
+    h1, h2 { font-family: "Syne", sans-serif; letter-spacing: -0.02em; }
+    h1 { font-size: clamp(30px, 6vw, 52px); font-weight: 800; line-height: 1.1; }
+    h2 { font-size: 19px; font-weight: 700; }
+    p a:not([class]), li a:not([class]), th a:not([class]) { color: $accent-light; }
+    :focus-visible { outline: 2px solid $accent-light; outline-offset: 2px; }
+}
+
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid $line;
+
+    a, button {
+        padding: 10px 0;
+        font: 500 14px "DM Sans", sans-serif;
+        color: $muted;
+        background: none;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        cursor: pointer;
+    }
+    a[aria-current] { color: $text; border-bottom-color: $accent; }
+    button { margin-left: auto; }
+}
+
+.auth, .narrow, .prose {
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+.prose :is(ul, ol) { padding-left: 20px; line-height: 1.8; }
+.prose p { line-height: 1.7; }
+.auth { margin: 0 auto; max-width: 440px; }
+.narrow h2 { margin-top: 24px; }
+.lede { color: $muted; line-height: 1.6; }
+.note { color: $muted; font-size: 13px; line-height: 1.6; margin: 8px 0; }
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 440px;
+
+    label { font-size: 13px; color: $muted; margin-top: 6px; }
+    input {
+        padding: 12px 14px;
+        font: 16px "DM Sans", sans-serif;
+        color: $text;
+        background: $bg-card;
+        border: 1px solid $line;
+        border-radius: 8px;
+    }
+}
+
+.primary {
+    align-self: flex-start;
+    margin-top: 8px;
+    padding: 12px 22px;
+    font: 700 14px "Syne", sans-serif;
+    color: $bg-deep;
+    background: $accent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    &:hover { background: $accent-light; }
+    &:disabled { opacity: 0.5; cursor: default; }
+}
+.link {
+    align-self: flex-start;
+    padding: 4px 0;
+    font: 14px "DM Sans", sans-serif;
+    color: $accent-light;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.danger {
+    padding: 10px 18px;
+    font: 500 14px "DM Sans", sans-serif;
+    color: #ff8a8b;
+    background: none;
+    border: 1px solid #dc3c3d;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.error { color: #ff8a8b; font-size: 14px; }
+.warnings { padding-left: 18px; color: #fbb315; font-size: 13px; line-height: 1.7; }
+.stale {
+    margin-bottom: 20px;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid #fbb315;
+    border-radius: 8px;
+}
+
+.summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    margin-bottom: 28px;
+
+    h1 { font-variant-numeric: tabular-nums; }
+    p { margin-top: 8px; color: $muted; }
+    dl { display: flex; flex-wrap: wrap; gap: 28px; }
+    dt { font-size: 12px; color: $muted; }
+    dd { margin-top: 2px; font-size: 16px; font-variant-numeric: tabular-nums; }
+}
+.gain { color: #2fca47; }
+.loss { color: #ff6b6c; }
+
+.figure {
+    min-width: 0;
+    margin-bottom: 20px;
+    padding: 20px;
+    background: $bg-card;
+    border-radius: 12px;
+
+    figcaption p { margin-top: 4px; color: $muted; font-size: 13px; line-height: 1.5; }
+    h2 + p { margin-top: 6px; }
+    figcaption, > h2 { margin-bottom: 14px; }
+}
+.pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+    column-gap: 20px;
+    align-items: start;
+}
+.legend { color: $muted; font-size: 12px; }
+.ranges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: $muted;
+    b { color: $text; }
+}
+.plain { list-style: none; margin-top: 12px; font-size: 13px; color: $muted; line-height: 1.7; }
+
+.range_tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+    button {
+        padding: 4px 12px;
+        font: 500 12px "DM Sans", sans-serif;
+        color: $muted;
+        background: none;
+        border: 1px solid $line;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    button[aria-pressed="true"] { color: $bg-deep; background: $accent; border-color: $accent; }
+}
+
+.donut ul {
+    list-style: none;
+    margin-top: 12px;
+    font-size: 13px;
+    li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+    i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+    b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+}
+
+.table_wrap {
+    width: 100%;
+    overflow-x: auto;
+    table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid $line; }
+    th:first-child { text-align: left; }
+    thead th { font-weight: 500; font-size: 12px; color: $muted; }
+}
+
+// On a phone, profit and loss matters more than quantity, WACC and price.
+@media (max-width: 600px) {
+    .holdings :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) { display: none; }
+    .holdings :is(th, td) { padding-left: 6px; padding-right: 6px; font-size: 13px; }
+}
+
+.disclaimer {
+    margin-top: 40px;
+    max-width: 720px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: $muted;
+}
