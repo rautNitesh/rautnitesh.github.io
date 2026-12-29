@@ -2,25 +2,28 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { FormEvent, useState } from "react"
+import { removeAllPhotos } from "@/lib/menu/photos"
+import { menuSupabase } from "@/lib/menu/supabase"
 import { supabase } from "@/lib/nepse/supabase"
 import styles from "./nepse.module.scss"
 
-export default function AccountView() {
+export default function AccountView({ app = "nepse" }: { app?: "nepse" | "menu" }) {
+    const client = app === "menu" ? menuSupabase : supabase
     const [current, setCurrent] = useState("")
     const [next, setNext] = useState("")
     const [message, setMessage] = useState("")
     const [error, setError] = useState("")
     const [confirming, setConfirming] = useState(false)
     const user = useQuery({
-        queryKey: ["nepse", "user"],
-        queryFn: async () => (await supabase().auth.getUser()).data.user,
+        queryKey: [app, "user"],
+        queryFn: async () => (await client().auth.getUser()).data.user,
     })
 
     const change = async (e: FormEvent) => {
         e.preventDefault()
         setError("")
         setMessage("")
-        const auth = supabase().auth
+        const auth = client().auth
         const check = await auth.signInWithPassword({ email: user.data!.email!, password: current })
         if (check.error) return setError("The current password is not right.")
         const { error } = await auth.updateUser({ password: next })
@@ -31,11 +34,19 @@ export default function AccountView() {
     }
 
     const remove = async () => {
-        const db = supabase()
+        const db = client()
+        // Photos live in file storage, which deleting the account does not clear.
+        if (app === "menu") {
+            try {
+                await removeAllPhotos(user.data!.id)
+            } catch (err) {
+                return setError((err as Error).message)
+            }
+        }
         const { error } = await db.rpc("delete_account")
         if (error) return setError(error.message)
         await db.auth.signOut({ scope: "local" })
-        window.location.assign("/nepse/login")
+        window.location.assign(`/${app}/login`)
     }
 
     return (
@@ -54,7 +65,7 @@ export default function AccountView() {
                 <button type="submit" className={styles.primary} disabled={!user.data}>Change password</button>
             </form>
             <h2>Delete account</h2>
-            <p className={styles.note}>Removes your login and every upload. This cannot be undone.</p>
+            <p className={styles.note}>Removes your login and {app === "menu" ? "your menu with its photos. Printed QR codes will stop working" : "every upload"}. This cannot be undone.</p>
             {confirming ? (
                 <div className={styles.row}>
                     <button type="button" className={styles.danger} onClick={() => { void remove() }}>

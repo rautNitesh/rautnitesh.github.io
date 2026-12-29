@@ -30,3 +30,12 @@ jobs:
         env:
           SUPABASE_URL: https://irqmsqsdaskbklxfkoup.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      # Free Supabase projects pause after a week without activity. This visits the QR menu's project.
+      - name: Keep the QR menu project awake
+        if: ${{ !cancelled() && vars.MENU_SUPABASE_PUBLISHABLE_KEY != '' }}
+        run: >
+          curl --fail --silent --show-error -X POST "$URL/rest/v1/rpc/get_menu"
+          -H "apikey: $KEY" -H "Content-Type: application/json" -d '{"link":"keep-awake"}'
+        env:
+          URL: https://mfnlptrpvbckuegqgszx.supabase.co
+          KEY: ${{ vars.MENU_SUPABASE_PUBLISHABLE_KEY }}

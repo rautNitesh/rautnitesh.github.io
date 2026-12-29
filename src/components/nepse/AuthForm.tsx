@@ -1,10 +1,19 @@
 "use client"
 
 import { FormEvent, useState } from "react"
+import { menuSupabase } from "@/lib/menu/supabase"
 import { supabase } from "@/lib/nepse/supabase"
 import styles from "./nepse.module.scss"
 
-export default function AuthForm() {
+const NEPSE = {
+    next: "/nepse",
+    title: "Know where your shares stand",
+    intro: "Upload your two MeroShare exports and see profit and loss against your WACC, with a likely price range for every scrip.",
+}
+
+type Props = Partial<typeof NEPSE> & { app?: "nepse" | "menu" }
+
+export default function AuthForm({ app = "nepse", next = NEPSE.next, title = NEPSE.title, intro = NEPSE.intro }: Props) {
     const [creating, setCreating] = useState(false)
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
@@ -16,14 +25,14 @@ export default function AuthForm() {
         setBusy(true)
         setError("")
         try {
-            const auth = supabase().auth
+            const auth = (app === "menu" ? menuSupabase : supabase)().auth
             const { data, error } = creating
                 ? await auth.signUp({ email, password })
                 : await auth.signInWithPassword({ email, password })
             if (error) throw error
             if (!data.session)
                 throw new Error("Account created, but sign-in is waiting on a setting. Email rautesh6@gmail.com.")
-            window.location.assign("/nepse")
+            window.location.assign(next)
         } catch (err) {
             setError((err as Error).message)
             setBusy(false)
@@ -32,11 +41,8 @@ export default function AuthForm() {
 
     return (
         <div className={styles.auth}>
-            <h1>Know where your shares stand</h1>
-            <p className={styles.lede}>
-                Upload your two MeroShare exports and see profit and loss against your WACC, with a likely price
-                range for every scrip.
-            </p>
+            <h1>{title}</h1>
+            <p className={styles.lede}>{intro}</p>
             <form className={styles.form} onSubmit={submit}>
                 <label htmlFor="email">Email</label>
                 <input id="email" type="email" autoComplete="email" required maxLength={254}

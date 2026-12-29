@@ -4,9 +4,11 @@ import { usePathname } from "next/navigation"
 import styles from "./Header.module.scss"
 
 export default function Header() {
-    // The pill only links to portfolio sections, and covers content on /mv and /nepse.
+    // The pill only links to portfolio sections, and covers content on the app pages.
     const path = usePathname()
-    const showPill = !path?.startsWith("/mv") && !path?.startsWith("/nepse")
+    // A scanned menu belongs to the restaurant, so the site's own header stays out of it.
+    if (path?.startsWith("/m/")) return null
+    const showPill = !["/mv", "/nepse", "/menu"].some((p) => path?.startsWith(p))
     return (
         <>
             <header className={styles.header}>
@@ -18,6 +20,7 @@ export default function Header() {
                             <li><a href="#skills">Skills</a></li>
                             <li><a href="#latest-works">Portfolio</a></li>
                             <li><a href="/nepse">NEPSE</a></li>
+                            <li><a href="/menu">QR Menu</a></li>
                             <li>
                                 <a href="mailto:rautesh6@gmail.com" className={styles.mail_link}>
                                     Mail

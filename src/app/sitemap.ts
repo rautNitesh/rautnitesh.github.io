@@ -11,5 +11,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { titles, missing } = await curatedTitles()
     // Without the database the fixed pages are still listed.
     const scrips = await tradedScrips().catch(() => [])
-    return ["", "/mv", ...titles.map((t) => `/mv/${titleSlug(t)}`), ...missing.map((id) => `/mv/${id}`), ...sitemapPaths(scrips.map((s) => s.symbol))].map((path) => ({ url: SITE_URL + path }))
+    return ["", "/mv", ...titles.map((t) => `/mv/${titleSlug(t)}`), ...missing.map((id) => `/mv/${id}`), ...sitemapPaths(scrips.map((s) => s.symbol)), "/menu"].map((path) => ({ url: SITE_URL + path }))
 }

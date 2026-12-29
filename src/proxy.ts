@@ -1,12 +1,14 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { access as menuAccess } from "@/lib/menu/access"
+import { projectFor } from "@/lib/menu/project"
 import { access } from "@/lib/nepse/access"
 
-/** Keeps the Supabase session cookie fresh and applies the tracker's access rules. */
+/** Keeps the Supabase session cookie fresh and applies each app's access rules. */
 export async function proxy(request: NextRequest) {
     let response = NextResponse.next({ request })
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    const path = request.nextUrl.pathname
+    const { url, key } = projectFor(path)
     if (!url || !key) return response
 
     const supabase = createServerClient(url, key, {
@@ -21,7 +23,7 @@ export async function proxy(request: NextRequest) {
         },
     })
     const { data } = await supabase.auth.getClaims()
-    const rule = access(request.nextUrl.pathname, Boolean(data?.claims))
+    const rule = (path.startsWith("/menu") ? menuAccess : access)(path, Boolean(data?.claims))
     if (!rule) return response
     const to = new URL("redirect" in rule ? rule.redirect : rule.rewrite, request.url)
     const res = "redirect" in rule ? NextResponse.redirect(to) : NextResponse.rewrite(to)
@@ -29,4 +31,4 @@ export async function proxy(request: NextRequest) {
     return res
 }
 
-export const config = { matcher: "/nepse/:path*" }
+export const config = { matcher: ["/nepse/:path*", "/menu/:path*"] }
