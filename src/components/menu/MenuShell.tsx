@@ -1,13 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { menuSupabase } from "@/lib/menu/supabase"
-import styles from "@/components/nepse/nepse.module.scss"
+import ui from "./ui.module.scss"
 
 export default function MenuShell({ children }: { children: React.ReactNode }) {
-    const path = usePathname()
     const [signedIn, setSignedIn] = useState(false)
 
     useEffect(() => {
@@ -20,21 +18,21 @@ export default function MenuShell({ children }: { children: React.ReactNode }) {
         await menuSupabase().auth.signOut({ scope: "local" })
         window.location.assign("/menu/login")
     }
-    const links = signedIn
-        ? [["/menu", "My menu"], ["/menu/account", "Account"]]
-        : [["/menu", "QR menu"], ["/menu/login", "Log in"]]
 
     return (
-        <main className={styles.page}>
-            <div className="container">
-                <nav className={styles.tabs} aria-label="QR menu">
-                    {links.map(([href, label]) => (
-                        <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>
-                    ))}
-                    {signedIn && <button type="button" onClick={() => { void logout() }}>Log out</button>}
-                </nav>
-                {children}
-            </div>
+        <main className={ui.app}>
+            <nav className={ui.top} aria-label="QR menu">
+                <Link href="/menu">QR Menu</Link>
+                <div>
+                    {signedIn ? (
+                        <>
+                            <Link href="/menu/account">Account</Link>
+                            <button type="button" onClick={() => { void logout() }}>Log out</button>
+                        </>
+                    ) : <Link href="/menu/login">Log in</Link>}
+                </div>
+            </nav>
+            <div className={ui.body}>{children}</div>
         </main>
     )
 }

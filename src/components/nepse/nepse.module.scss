@@ -60,7 +60,7 @@ $line:         rgba(154, 167, 187, 0.16);
     width: 100%;
     max-width: 440px;
 
-    label { font-size: 13px; color: $muted; margin-top: 6px; }
+    label { display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: $muted; margin-top: 6px; }
     input {
         padding: 12px 14px;
         font: 16px "DM Sans", sans-serif;
