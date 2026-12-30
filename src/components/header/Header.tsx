@@ -6,9 +6,9 @@ import styles from "./Header.module.scss"
 export default function Header() {
     // The pill only links to portfolio sections, and covers content on the app pages.
     const path = usePathname()
-    // A scanned menu belongs to the restaurant, so the site's own header stays out of it.
-    if (path?.startsWith("/m/")) return null
-    const showPill = !["/mv", "/nepse", "/menu"].some((p) => path?.startsWith(p))
+    // The menu app has its own bar, and a scanned menu belongs to the restaurant.
+    if (path?.startsWith("/m/") || path?.startsWith("/menu")) return null
+    const showPill = !["/mv", "/nepse"].some((p) => path?.startsWith(p))
     return (
         <>
             <header className={styles.header}>

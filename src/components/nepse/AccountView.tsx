@@ -5,10 +5,14 @@ import { FormEvent, useState } from "react"
 import { removeAllPhotos } from "@/lib/menu/photos"
 import { menuSupabase } from "@/lib/menu/supabase"
 import { supabase } from "@/lib/nepse/supabase"
-import styles from "./nepse.module.scss"
+import ui from "@/components/menu/ui.module.scss"
+import nepse from "./nepse.module.scss"
 
 export default function AccountView({ app = "nepse" }: { app?: "nepse" | "menu" }) {
     const client = app === "menu" ? menuSupabase : supabase
+    const styles = app === "menu"
+        ? { narrow: ui.narrow, lede: ui.muted, form: ui.stack, error: ui.error, primary: ui.btn, note: ui.muted, row: ui.row, danger: ui.danger, link: ui.ghost, field: ui.field }
+        : { narrow: nepse.narrow, lede: nepse.lede, form: nepse.form, error: nepse.error, primary: nepse.primary, note: nepse.note, row: nepse.row, danger: nepse.danger, link: nepse.link, field: undefined }
     const [current, setCurrent] = useState("")
     const [next, setNext] = useState("")
     const [message, setMessage] = useState("")
@@ -54,12 +58,16 @@ export default function AccountView({ app = "nepse" }: { app?: "nepse" | "menu" 
             <h1>Account</h1>
             <p className={styles.lede}>{user.data?.email}</p>
             <form className={styles.form} onSubmit={change}>
-                <label htmlFor="current">Current password</label>
-                <input id="current" type="password" autoComplete="current-password" required
-                    value={current} onChange={(e) => setCurrent(e.target.value)} />
-                <label htmlFor="next">New password</label>
-                <input id="next" type="password" autoComplete="new-password" required minLength={8} maxLength={72}
-                    value={next} onChange={(e) => setNext(e.target.value)} />
+                <label className={styles.field}>
+                    <span>Current password</span>
+                    <input type="password" autoComplete="current-password" required
+                        value={current} onChange={(e) => setCurrent(e.target.value)} />
+                </label>
+                <label className={styles.field}>
+                    <span>New password</span>
+                    <input type="password" autoComplete="new-password" required minLength={8} maxLength={72}
+                        value={next} onChange={(e) => setNext(e.target.value)} />
+                </label>
                 {error && <p className={styles.error} role="alert">{error}</p>}
                 {message && <p role="status">{message}</p>}
                 <button type="submit" className={styles.primary} disabled={!user.data}>Change password</button>
